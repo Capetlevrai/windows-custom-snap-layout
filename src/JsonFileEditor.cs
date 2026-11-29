@@ -220,6 +220,7 @@ internal static class JsonFileEditor
         // Clés supprimées, par suites contiguës, avec une virgule. Les commentaires autour (au-dessus de la clé
         // suivante, après la valeur précédente) restent en place.
         int objectEnd = e.End - 1;
+        int firstRemoval = -1;
         for (int i = 0; i < props.Count; i++)
         {
             if (!removed.Contains(props[i])) continue;
@@ -235,6 +236,7 @@ internal static class JsonFileEditor
                     end += bytes[end] == (byte)'\r' && end + 1 < objectEnd && bytes[end + 1] == (byte)'\n' ? 2 : 1;
                 else start = props[i].KeyStart;
                 edits.Add(new Edit(start, end, ""));
+                if (firstRemoval < 0) firstRemoval = start;
             }
             else
             {
@@ -253,6 +255,7 @@ internal static class JsonFileEditor
                     while (start > floor && bytes[start - 1] is (byte)' ' or (byte)'\t') start--;
                 }
                 edits.Add(new Edit(start, props[last].ValueEnd, ""));
+                if (firstRemoval < 0) firstRemoval = start;
             }
             i = last;
         }
@@ -264,7 +267,9 @@ internal static class JsonFileEditor
             if (survivors.Count > 0)
                 edits.Add(new Edit(survivors[^1].ValueEnd, survivors[^1].ValueEnd, ", " + text));
             else if (props.Count > 0)
-                edits.Add(new Edit(props[0].KeyStart, props[0].KeyStart, text));
+                // Toutes les clés partent : on écrit au début de ce qui est retiré (avant, l'ajout serait avalé).
+                edits.Add(new Edit(firstRemoval >= 0 ? firstRemoval : props[0].KeyStart, firstRemoval >= 0 ? firstRemoval : props[0].KeyStart,
+                    firstRemoval >= 0 && firstRemoval < props[0].KeyStart ? " " + text : text));
             else
                 edits.Add(new Edit(e.Start + 1, e.Start + 1, " " + text + " "));
         }
