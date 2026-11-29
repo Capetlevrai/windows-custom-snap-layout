@@ -102,6 +102,7 @@ internal static class Strings
         $"Display {number}: {size.Width} × {size.Height}{(primary ? " (primary)" : "")} · work area {work.Width} × {work.Height}",
         $"Écran {number} : {size.Width} × {size.Height}{(primary ? " (principal)" : "")} · zone de travail {work.Width} × {work.Height}");
     public static string CustomDisplay => T("Custom resolution", "Résolution personnalisée");
+    public static string ShowOnScreen => T("Show on screen", "Afficher sur l'écran");
     public static string CustomWidth => T("Width", "Largeur");
     public static string CustomHeight => T("Height", "Hauteur");
     public static string CustomTaskbar => T("Taskbar", "Barre des tâches");

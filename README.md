@@ -87,6 +87,9 @@ already running.
   zone in pixels next to its percentage. **Column widths (px)** takes exact widths that add up to the work-area
   width, e.g. `1280 / 2560 / 1280` on a 5120-wide display becomes 25 / 50 / 25 %. The file still stores
   percentages, so a layout works on any monitor. Custom resolutions assume 100 % scaling.
+- **Show on screen**: draws the selected layout full size on the target display (the primary one by default),
+  with each zone's number and size in pixels, and follows your edits live. Clicks go through it; it hides when
+  the settings window is minimized or closed.
 - **Behavior**: menu delays, thumbnails, gap and the other options below.
 
 **Save** edits `layouts.json` in place: only the values you changed are rewritten, and your comments,

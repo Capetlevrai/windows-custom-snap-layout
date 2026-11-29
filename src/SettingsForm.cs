@@ -12,8 +12,10 @@ internal sealed class SettingsForm : Form
 {
     private const int DWMWA_USE_IMMERSIVE_DARK_MODE = 20;
 
-    private sealed record Target(string Label, Size Work, double Scale)
+    /// <summary>Écran (ou résolution personnalisée si <paramref name="Area"/> est vide) ; Area en pixels physiques.</summary>
+    private sealed record Target(string Label, Size Work, double Scale, Rectangle Area)
     {
+        public string? Device { get; init; }
         public override string ToString() => Label;
     }
 
@@ -35,6 +37,8 @@ internal sealed class SettingsForm : Form
     private readonly Button _new, _duplicate, _delete, _up, _down;
     private readonly TextBox _name = new() { Width = 260 };
     private readonly ComboBox _target = new() { DropDownStyle = ComboBoxStyle.DropDownList, Width = 460 };
+    private readonly CheckBox _onScreen = new() { AutoSize = true, Text = Strings.ShowOnScreen, Margin = new Padding(12, 5, 4, 0) };
+    private ZoneOverlayForm? _overlay;
     private readonly FlowLayoutPanel _custom = Flow();
     private readonly NumericUpDown _customWidth = Number(320, 16384, 5120);
     private readonly NumericUpDown _customHeight = Number(240, 16384, 1440);
@@ -183,6 +187,7 @@ internal sealed class SettingsForm : Form
         var targetRow = Flow();
         targetRow.Controls.Add(FieldLabel(Strings.TargetDisplay, _target));
         targetRow.Controls.Add(_target);
+        targetRow.Controls.Add(_onScreen);
         _custom.Controls.Add(FieldLabel(Strings.CustomWidth, _customWidth));
         _custom.Controls.Add(_customWidth);
         _custom.Controls.Add(FieldLabel(Strings.CustomHeight, _customHeight));
@@ -346,7 +351,20 @@ internal sealed class SettingsForm : Form
             MarkDirty();
             RefreshZones();
         };
-        _preview.SelectionChanged += SyncZoneSelection;
+        _preview.SelectionChanged += () =>
+        {
+            SyncZoneSelection();
+            UpdateOverlay();
+        };
+        _onScreen.CheckedChanged += (_, _) => UpdateOverlay();
+        Activated += (_, _) => UpdateOverlay();
+        Resize += (_, _) => UpdateOverlay();
+        FormClosed += (_, _) =>
+        {
+            Microsoft.Win32.SystemEvents.DisplaySettingsChanged -= DisplaysChanged;
+            _overlay?.Dispose();
+            _overlay = null;
+        };
         _zones.SelectedIndexChanged += (_, _) =>
         {
             if (_loading || _zones.SelectedIndices.Count == 0) return;
@@ -500,26 +518,47 @@ internal sealed class SettingsForm : Form
     protected override void OnShown(EventArgs e)
     {
         base.OnShown(e);
-        FillTargets(Screen.FromControl(this));
+        FillTargets(Screen.PrimaryScreen?.DeviceName);
+        Microsoft.Win32.SystemEvents.DisplaySettingsChanged += DisplaysChanged;
         _preview.Focus();
     }
 
-    private void FillTargets(Screen current)
+    private string? _selectedDevice;
+
+    /// <summary>Écrans branchés, débranchés ou redimensionnés : la liste est refaite en gardant l'écran choisi.</summary>
+    private void DisplaysChanged(object? sender, EventArgs e)
+    {
+        if (IsDisposed) return;
+        if (InvokeRequired)
+        {
+            BeginInvoke(() => DisplaysChanged(sender, e));
+            return;
+        }
+        bool custom = CustomTarget;
+        FillTargets(_selectedDevice ?? Screen.PrimaryScreen?.DeviceName);
+        if (custom) _target.SelectedIndex = _target.Items.Count - 1;
+    }
+
+    private void FillTargets(string? device)
     {
         _loading = true;
         _target.Items.Clear();
-        int selected = 0;
+        int selected = -1, primary = 0;
         var screens = Screen.AllScreens.OrderBy(s => s.Bounds.X).ThenBy(s => s.Bounds.Y).ToArray();
         for (int i = 0; i < screens.Length; i++)
         {
             var s = screens[i];
             var center = new Native.POINT(s.Bounds.X + s.Bounds.Width / 2, s.Bounds.Y + s.Bounds.Height / 2);
             double scale = Native.ScaleOf(Native.MonitorFromPoint(center, Native.MONITOR_DEFAULTTONEAREST));
-            _target.Items.Add(new Target(Strings.DisplayItem(i + 1, s.Bounds.Size, s.Primary, s.WorkingArea.Size), s.WorkingArea.Size, scale));
-            if (s.DeviceName == current.DeviceName) selected = i;
+            _target.Items.Add(new Target(Strings.DisplayItem(i + 1, s.Bounds.Size, s.Primary, s.WorkingArea.Size), s.WorkingArea.Size, scale, s.WorkingArea)
+            {
+                Device = s.DeviceName,
+            });
+            if (s.DeviceName == device) selected = i;
+            if (s.Primary) primary = i;
         }
-        _target.Items.Add(new Target(Strings.CustomDisplay, Size.Empty, 1));
-        _target.SelectedIndex = selected;
+        _target.Items.Add(new Target(Strings.CustomDisplay, Size.Empty, 1, Rectangle.Empty));
+        _target.SelectedIndex = selected >= 0 ? selected : primary;
         _loading = false;
         TargetChanged();
     }
@@ -540,8 +579,28 @@ internal sealed class SettingsForm : Form
     {
         if (_loading) return;
         _custom.Visible = CustomTarget;
+        _onScreen.Enabled = !CustomTarget;
+        if (_target.SelectedItem is Target { Device: not null } t) _selectedDevice = t.Device;
         _preview.SetTarget(Work, GapPixels, _theme);
         RefreshZones();
+    }
+
+    /// <summary>Montre (ou cache) la disposition choisie en taille réelle sur l'écran visé.</summary>
+    private void UpdateOverlay()
+    {
+        if (_loading) return;
+        bool show = _onScreen.Checked && Visible && WindowState != FormWindowState.Minimized &&
+                    _target.SelectedItem is Target { Area.IsEmpty: false } && Current is { Invalid: false };
+        if (!show)
+        {
+            _overlay?.Hide();
+            return;
+        }
+        var area = ((Target)_target.SelectedItem!).Area;
+        var local = new Rectangle(Point.Empty, area.Size);
+        var zones = Current!.Zones.Select(z => WindowPlacer.ZoneRect(z.ToFraction(), local, GapPixels)).ToList();
+        _overlay ??= new ZoneOverlayForm();
+        _overlay.ShowZones(area, zones, _preview.SelectedZone, _theme, Handle);
     }
 
     // ---------------------------------------------------------------- Disposition choisie
@@ -599,6 +658,7 @@ internal sealed class SettingsForm : Form
         SizeZoneColumns();
         _zones.EndUpdate();
         SyncZoneSelection();
+        UpdateOverlay();
     }
 
     /// <summary>Colonnes assez larges pour leur titre (dessiné avec une marge) et leur contenu ; la dernière remplit.</summary>

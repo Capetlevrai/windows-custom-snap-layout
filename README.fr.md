@@ -93,6 +93,9 @@ quand l'outil tourne déjà.
   exactes dont la somme fait la largeur de la zone de travail, par ex. `1280 / 2560 / 1280` sur un écran de 5120
   donne 25 / 50 / 25 %. Le fichier garde des pourcentages, donc une disposition marche sur tout écran. La
   résolution personnalisée suppose une mise à l'échelle de 100 %.
+- **Afficher sur l'écran** : dessine la disposition choisie en taille réelle sur l'écran cible (le principal par
+  défaut), avec le numéro et la taille en pixels de chaque zone, et suit tes modifications en direct. Les clics
+  passent au travers ; l'aperçu disparaît quand la fenêtre des paramètres est réduite ou fermée.
 - **Comportement** : délais du menu, miniatures, marge et les autres options ci-dessous.
 
 **Enregistrer** modifie `layouts.json` sur place : seules les valeurs changées sont réécrites ; tes commentaires,
