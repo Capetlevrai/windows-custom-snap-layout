@@ -24,7 +24,7 @@ the built-in Snap Layouts menu, but with the layouts **you** want: 55/45, 60/40,
   scaling.
 - No driver, no service, no admin rights, 0 % CPU when idle.
 
-> The interface is currently in French.
+> The interface follows the Windows display language: French, or English for any other language.
 
 ## Install
 
@@ -137,14 +137,13 @@ Optional **`zoom`** gives a zoom level in % for the window placed in each zone (
 - Windows only re-reads its "snap layouts on hover" setting when Explorer starts, so turning it off or on
   restarts Explorer.
 - No snap groups, no keyboard navigation in Snap Assist.
-- The interface is in French.
 
 ## Troubleshooting
 
 | Problem | Try |
 |---|---|
 | Nothing opens | Is the tray icon there, is the app paused? `CustomFancyZone.exe --hittest X Y` on the button should answer `hit 9`. |
-| Two menus on top of each other | The Windows menu is still enabled: tray icon > *Menu natif de Windows : actif (le désactiver…)*, or untick it in Settings (Quick start, step 2). |
+| Two menus on top of each other | The Windows menu is still enabled: tray icon > *Windows snap menu: on (turn it off…)*, or untick it in Settings (Quick start, step 2). |
 | A `layouts.json` change does nothing | A notification should explain why; otherwise run `--check`. |
 | Anything odd | Set `"debugLog": true` and read `CustomFancyZone.log`. |
 
@@ -171,7 +170,7 @@ Add `| Out-String` in PowerShell to see the output (it's a windowed app).
 - **Installer version:** *Settings > Apps > Installed apps > CustomFancyZone > Uninstall*. The app is closed,
   its start-up entry and its folder are removed, and the Windows snap menu on hover is ticked again (Explorer
   restarts for a second).
-- **Portable version:** tray icon > *Menu natif de Windows… (le réactiver…)*, untick "start with Windows", quit,
+- **Portable version:** tray icon > *Windows snap menu: off (turn it back on…)*, untick "start with Windows", quit,
   then delete the exe and `layouts.json`.
 
 ## Building
