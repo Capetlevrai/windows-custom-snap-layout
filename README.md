@@ -71,6 +71,15 @@ Windows, pause and quit.
 
 ## Customizing
 
+### Configuration UI concept
+
+Open [the interactive configuration mockup](docs/configuration-mockup.html) in a browser to try a
+PowerToys-inspired settings window: select layouts, drag dividers, edit zone zoom, and preview window
+spacing. The Behavior page demonstrates the existing settings, and **View demo JSON** shows an example
+in the app's configuration format. This is an English-language design prototype, not an integrated
+settings editor: it does not read or write your configuration, detect monitors, or control windows.
+Changes last only until the page reloads.
+
 Everything lives in `layouts.json`, next to the executable (`%LOCALAPPDATA%\Programs\CustomFancyZone\` when
 installed; the tray icon menu opens it). Comments (`//`) are allowed. Errors are shown in a notification and the
 previous configuration stays active. Delete the file to get the defaults back.
@@ -112,7 +121,7 @@ Optional **`zoom`** gives a zoom level in % for the window placed in each zone (
 | `snapAssist` | `true` | Offer the other windows to fill the empty zones. |
 | `showZoomBar` | `true` | Zoom tile after the last layout. |
 | `customButtons` | Unreal | Apps that draw their Maximize button without telling Windows: window class and button position (pixels at 100 % from the top-right corner). |
-| `debugLog` | `false` | Detailed log in `CustomFancyZone.log`. |
+| `debugLog` | `false` | Detailed log in `CustomFancyZone.log`, including window titles (left out otherwise). |
 
 ## How it works
 
@@ -160,7 +169,7 @@ Add `| Out-String` in PowerShell to see the output (it's a windowed app).
 | `--place HWND LAYOUT ZONE` | Places a window without the menu (0-based indices). |
 | `--assist HWND LAYOUT ZONE [HWND…]` | Places a window then starts Snap Assist (optionally limited to the given windows). |
 | `--zoom HWND +\|-\|0\|PERCENT` | Zooms a window. |
-| `--native off\|restore` | Turns the Windows snap menu on hover off, or puts it back (restarts Explorer). |
+| `--native off\|restore\|on` | Turns the Windows snap menu on hover off, puts it back as it was if CustomFancyZone turned it off, or forces it on (restarts Explorer). |
 | `--demo [SECONDS] [LAYOUT ZONE]` | Shows the menu in the middle of the screen. |
 | `--quit` | Closes the running instance. |
 
@@ -169,8 +178,8 @@ Add `| Out-String` in PowerShell to see the output (it's a windowed app).
 ## Uninstall
 
 - **Installer version:** *Settings > Apps > Installed apps > CustomFancyZone > Uninstall*. The app is closed,
-  its start-up entry and its folder are removed, and the Windows snap menu on hover is ticked again (Explorer
-  restarts for a second).
+  its start-up entry and its folder are removed,   and the Windows snap menu on hover is put back as it was if
+    CustomFancyZone turned it off (Explorer restarts for a second).
 - **Portable version:** tray icon > *Menu natif de Windows… (le réactiver…)*, untick "start with Windows", quit,
   then delete the exe and `layouts.json`.
 

@@ -263,7 +263,7 @@ internal sealed class SnapAssistForm : Form
         var zone = _session.Pending[_step];
         ClearThumbnails();
         bool ok = _session.Place(window, zone, activate: false);
-        Log.Write($"Assistance : {Native.Describe(window)} -> {zone} {(ok ? "OK" : "ÉCHEC")}");
+        Log.Write($"Assistance : {Native.DescribeForLog(window)} -> {zone} {(ok ? "OK" : "ÉCHEC")}");
         if (ok && _step < _zooms.Count && _zooms[_step] is int zoom) Zoom.Set(window, zoom);
         _used.Add(window);
         _lastPlaced = window;

@@ -52,6 +52,12 @@ internal static class Zoom
         for (int i = 0; i < Math.Abs(target - hundred); i++)
         {
             Thread.Sleep(40);
+            // Si l'utilisateur a changé de fenêtre entre deux crans, on s'arrête : les touches iraient ailleurs.
+            if (Native.GetForegroundWindow() != hwnd)
+            {
+                Log.Write("Zoom interrompu : la fenêtre n'a plus le focus");
+                return false;
+            }
             Press(target < hundred ? VK_SUBTRACT : VK_ADD);
         }
         return true;
@@ -69,7 +75,7 @@ internal static class Zoom
         Native.SetForegroundWindow(hwnd);
         for (int i = 0; i < 20 && Native.GetForegroundWindow() != hwnd; i++) Thread.Sleep(15);
         bool ok = Native.GetForegroundWindow() == hwnd;
-        if (!ok) Log.Write($"Zoom annulé : impossible de donner le focus à {Native.Describe(hwnd)}");
+        if (!ok) Log.Write($"Zoom annulé : impossible de donner le focus à {Native.DescribeForLog(hwnd)}");
         return ok;
     }
 

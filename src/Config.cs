@@ -129,10 +129,19 @@ internal sealed class ConfigStore(string filePath)
             return false;
         }
 
+        // Un « null » écrit à la main ne doit pas faire planter l'outil : l'entrée est ignorée.
+        cfg.Layouts ??= [];
+        cfg.CustomButtons = (cfg.CustomButtons ?? []).Where(b => b is not null).ToList();
+
         var layouts = new List<SnapLayout>();
         for (int i = 0; i < cfg.Layouts.Count; i++)
         {
-            var layout = Parse(cfg.Layouts[i], i, problems);
+            if (cfg.Layouts[i] is not { } def)
+            {
+                problems.Add($"Disposition {i + 1} : entrée vide (null) ignorée.");
+                continue;
+            }
+            var layout = Parse(def, i, problems);
             if (layout is not null) layouts.Add(layout);
         }
         if (layouts.Count == 0)
@@ -143,6 +152,7 @@ internal sealed class ConfigStore(string filePath)
 
         Config = cfg;
         Layouts = layouts;
+        Log.Verbose = cfg.DebugLog;
         return true;
     }
 
@@ -153,7 +163,7 @@ internal sealed class ConfigStore(string filePath)
 
         if (def.Grid is { Length: > 0 } grid)
         {
-            int rows = grid.Length, cols = grid[0].Length;
+            int rows = grid.Length, cols = grid[0]?.Length ?? 0;
             if (cols == 0 || grid.Any(r => r is null || r.Length != cols))
             {
                 problems.Add($"« {name} » : toutes les lignes de \"grid\" doivent avoir la même longueur.");
