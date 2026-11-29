@@ -31,22 +31,48 @@ ArchitecturesAllowed=x64compatible
 ArchitecturesInstallIn64BitMode=x64compatible
 MinVersion=10.0.17763
 CloseApplications=no
+; La langue est choisie d'après celle de Windows ; la boîte de choix n'apparaît que si aucune ne correspond.
+ShowLanguageDialog=auto
 
 [Languages]
-Name: "french"; MessagesFile: "compiler:Languages\French.isl"
+; L'anglais en premier : c'est la langue proposée par défaut si Windows n'est ni en anglais ni en français.
+Name: "en"; MessagesFile: "compiler:Default.isl"
+Name: "fr"; MessagesFile: "compiler:Languages\French.isl"
+
+[CustomMessages]
+en.OptionsGroup=Options:
+fr.OptionsGroup=Options :
+en.TaskNativeFlyout=Disable the Windows snap menu shown when hovering the Maximize button (otherwise both menus overlap). Windows Explorer restarts for a second; the menu is restored on uninstall.
+fr.TaskNativeFlyout=Désactiver le menu d'ancrage de Windows au survol du bouton Agrandir (sinon les deux menus se superposent). L'Explorateur Windows redémarre une seconde ; il est rétabli à la désinstallation.
+en.TaskAutostart=Start CustomFancyZone when Windows starts
+fr.TaskAutostart=Lancer CustomFancyZone au démarrage de Windows
+en.TaskDesktopIcon=Create a desktop icon
+fr.TaskDesktopIcon=Créer une icône sur le Bureau
+en.EditLayoutsShortcut=CustomFancyZone - Edit layouts
+fr.EditLayoutsShortcut=CustomFancyZone - Modifier les dispositions
+en.DisablingNativeFlyout=Disabling the Windows snap menu…
+fr.DisablingNativeFlyout=Désactivation du menu d'ancrage de Windows…
+en.LaunchNow=Launch CustomFancyZone now
+fr.LaunchNow=Lancer CustomFancyZone maintenant
 
 [Tasks]
-Name: "nativeflyout"; Description: "Désactiver le menu d'ancrage de Windows au survol du bouton Agrandir (sinon les deux menus se superposent). L'Explorateur Windows redémarre une seconde ; il est rétabli à la désinstallation."; GroupDescription: "Options :"
-Name: "autostart"; Description: "Lancer CustomFancyZone au démarrage de Windows"; GroupDescription: "Options :"
-Name: "desktopicon"; Description: "Créer une icône sur le Bureau"; GroupDescription: "Options :"; Flags: unchecked
+Name: "nativeflyout"; Description: "{cm:TaskNativeFlyout}"; GroupDescription: "{cm:OptionsGroup}"
+Name: "autostart"; Description: "{cm:TaskAutostart}"; GroupDescription: "{cm:OptionsGroup}"
+Name: "desktopicon"; Description: "{cm:TaskDesktopIcon}"; GroupDescription: "{cm:OptionsGroup}"; Flags: unchecked
 
 [Files]
 Source: "{#SourceExe}"; DestDir: "{app}"; Flags: ignoreversion
 Source: "..\README.md"; DestDir: "{app}"; Flags: ignoreversion
 
+[InstallDelete]
+; Le nom du raccourci dépend de la langue : on retire celui d'une installation précédente dans l'autre langue
+; (la section [Icons] recrée ensuite celui de la langue en cours).
+Type: files; Name: "{userprograms}\CustomFancyZone - Modifier les dispositions.lnk"
+Type: files; Name: "{userprograms}\CustomFancyZone - Edit layouts.lnk"
+
 [Icons]
 Name: "{userprograms}\CustomFancyZone"; Filename: "{app}\CustomFancyZone.exe"
-Name: "{userprograms}\CustomFancyZone - Modifier les dispositions"; Filename: "{app}\layouts.json"
+Name: "{userprograms}\{cm:EditLayoutsShortcut}"; Filename: "{app}\layouts.json"
 Name: "{userdesktop}\CustomFancyZone"; Filename: "{app}\CustomFancyZone.exe"; Tasks: desktopicon
 
 [Registry]
@@ -54,8 +80,8 @@ Root: HKCU; Subkey: "Software\Microsoft\Windows\CurrentVersion\Run"; ValueType: 
     ValueData: """{app}\CustomFancyZone.exe"""; Tasks: autostart
 
 [Run]
-Filename: "{app}\CustomFancyZone.exe"; Parameters: "--native off"; StatusMsg: "Désactivation du menu d'ancrage de Windows…"; Flags: runhidden waituntilterminated; Tasks: nativeflyout
-Filename: "{app}\CustomFancyZone.exe"; Description: "Lancer CustomFancyZone maintenant"; Flags: nowait postinstall skipifsilent
+Filename: "{app}\CustomFancyZone.exe"; Parameters: "--native off"; StatusMsg: "{cm:DisablingNativeFlyout}"; Flags: runhidden waituntilterminated; Tasks: nativeflyout
+Filename: "{app}\CustomFancyZone.exe"; Description: "{cm:LaunchNow}"; Flags: nowait postinstall skipifsilent
 
 [UninstallRun]
 Filename: "{app}\CustomFancyZone.exe"; Parameters: "--quit"; Flags: runhidden waituntilterminated; RunOnceId: "QuitApp"
