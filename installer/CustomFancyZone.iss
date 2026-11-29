@@ -50,6 +50,8 @@ en.TaskDesktopIcon=Create a desktop icon
 fr.TaskDesktopIcon=Créer une icône sur le Bureau
 en.EditLayoutsShortcut=CustomFancyZone - Edit layouts
 fr.EditLayoutsShortcut=CustomFancyZone - Modifier les dispositions
+en.SettingsShortcut=CustomFancyZone - Settings
+fr.SettingsShortcut=CustomFancyZone - Paramètres
 en.DisablingNativeFlyout=Disabling the Windows snap menu…
 fr.DisablingNativeFlyout=Désactivation du menu d'ancrage de Windows…
 en.LaunchNow=Launch CustomFancyZone now
@@ -69,10 +71,13 @@ Source: "..\README.md"; DestDir: "{app}"; Flags: ignoreversion
 ; (la section [Icons] recrée ensuite celui de la langue en cours).
 Type: files; Name: "{userprograms}\CustomFancyZone - Modifier les dispositions.lnk"
 Type: files; Name: "{userprograms}\CustomFancyZone - Edit layouts.lnk"
+Type: files; Name: "{userprograms}\CustomFancyZone - Paramètres.lnk"
+Type: files; Name: "{userprograms}\CustomFancyZone - Settings.lnk"
 
 [Icons]
 Name: "{userprograms}\CustomFancyZone"; Filename: "{app}\CustomFancyZone.exe"
 Name: "{userprograms}\{cm:EditLayoutsShortcut}"; Filename: "{app}\layouts.json"
+Name: "{userprograms}\{cm:SettingsShortcut}"; Filename: "{app}\CustomFancyZone.exe"; Parameters: "--settings"
 Name: "{userdesktop}\CustomFancyZone"; Filename: "{app}\CustomFancyZone.exe"; Tasks: desktopicon
 
 [Registry]
