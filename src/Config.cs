@@ -1,5 +1,8 @@
 using System.Text;
+using System.Text.Encodings.Web;
 using System.Text.Json;
+using System.Text.Json.Serialization;
+using System.Text.RegularExpressions;
 
 namespace CustomFancyZone;
 
@@ -79,6 +82,68 @@ internal sealed class ConfigStore(string filePath)
             ?? throw new InvalidOperationException($"Ressource {resource} absente.");
         using var reader = new StreamReader(stream);
         return reader.ReadToEnd();
+    }
+
+    private static readonly JsonSerializerOptions WriteOptions = new()
+    {
+        WriteIndented = true,
+        PropertyNamingPolicy = JsonNamingPolicy.CamelCase,
+        DefaultIgnoreCondition = JsonIgnoreCondition.WhenWritingNull,
+        Encoder = JavaScriptEncoder.UnsafeRelaxedJsonEscaping,
+    };
+
+    public string BackupPath => FilePath + ".bak";
+
+    /// <summary>
+    /// Relit le fichier tel qu'il est sur le disque (null + message s'il est illisible), sans rien appliquer.
+    /// <paramref name="text"/> reçoit le texte exact du fichier, base des modifications sur place.
+    /// </summary>
+    public AppConfig? ReadFile(out string? text, out string? error)
+    {
+        error = null;
+        text = null;
+        try
+        {
+            text = File.ReadAllText(FilePath);
+            var cfg = JsonSerializer.Deserialize<AppConfig>(text, JsonOptions);
+            if (cfg is null) error = Strings.EmptyFile;
+            return cfg;
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or JsonException)
+        {
+            error = ex.Message;
+            return null;
+        }
+    }
+
+    /// <summary>Vérifie qu'un texte se relit comme layouts.json (même lecture que l'application).</summary>
+    public static AppConfig? TryRead(string text)
+    {
+        try { return JsonSerializer.Deserialize<AppConfig>(text, JsonOptions); }
+        catch (JsonException) { return null; }
+    }
+
+    /// <summary>JSON complet, utilisé seulement quand le fichier d'origine est illisible : indenté, une zone par ligne.</summary>
+    public static string Serialize(AppConfig config)
+    {
+        var json = JsonSerializer.Serialize(config, WriteOptions);
+        // Tableaux de nombres (zones, zoom) sur une seule ligne : [0, 0, 50, 100].
+        json = Regex.Replace(json, @"\[(?:\s*(?:-?\d+(?:\.\d+)?(?:[eE][-+]?\d+)?|null)\s*,?)+\s*\]",
+            m => Regex.Replace(m.Value, @"\s+", " ").Replace("[ ", "[").Replace(" ]", "]"));
+        return Strings.SavedFileHeader + "\n" + json.ReplaceLineEndings("\n") + "\n";
+    }
+
+    /// <summary>
+    /// Écrit le nouveau texte du fichier (l'ancien est d'abord copié dans layouts.json.bak), puis le recharge.
+    /// Renvoie les problèmes trouvés à la relecture.
+    /// </summary>
+    public List<string> Save(string json)
+    {
+        if (File.Exists(FilePath)) File.Copy(FilePath, BackupPath, overwrite: true);
+        var temp = FilePath + ".tmp";
+        File.WriteAllText(temp, json, new UTF8Encoding(false));
+        File.Move(temp, FilePath, overwrite: true);
+        return Load();
     }
 
     public void EnsureFile()

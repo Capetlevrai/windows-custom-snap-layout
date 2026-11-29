@@ -66,14 +66,38 @@ click *More info > Run anyway*.
 | Zoom − · ↺ · + | Sends Ctrl − / Ctrl 0 / Ctrl + to the hovered window. The menu stays open so you can click several times. |
 | Click □ itself | Maximizes as usual and closes the menu. |
 
-Right-click the tray icon for: edit layouts, open folder, reload, the state of the Windows menu, start with
-Windows, pause and quit.
+Right-click the tray icon for: edit layouts, settings, open folder, reload, the state of the Windows menu,
+start with Windows, pause and quit. Double-clicking the icon still opens `layouts.json`.
 
 ## Customizing
 
 Everything lives in `layouts.json`, next to the executable (`%LOCALAPPDATA%\Programs\CustomFancyZone\` when
 installed; the tray icon menu opens it). Comments (`//`) are allowed. Errors are shown in a notification and the
 previous configuration stays active. Delete the file to get the defaults back.
+
+### Settings window
+
+The settings window is optional; editing `layouts.json` by hand works exactly as before. Open it from
+the tray menu (**Settings…**) or with `CustomFancyZone.exe --settings`, which also works while the app is
+already running.
+
+- **Layouts**: add, duplicate, delete and reorder layouts; drag the dividers in the preview, or click one
+  and use the arrow keys (1 px, Shift = 1 %); split or delete zones; set a zone's zoom.
+- **Target display**: pick one of your monitors, or **Custom resolution** (width, height, taskbar), to see each
+  zone in pixels next to its percentage. **Column widths (px)** takes exact widths that add up to the work-area
+  width, e.g. `1280 / 2560 / 1280` on a 5120-wide display becomes 25 / 50 / 25 %. The file still stores
+  percentages, so a layout works on any monitor. Custom resolutions assume 100 % scaling.
+- **Behavior**: menu delays, thumbnails, gap and the other options below.
+
+**Save** edits `layouts.json` in place: only the values you changed are rewritten, and your comments,
+formatting and any keys the window doesn't know about stay as they are. The previous file is kept as
+`layouts.json.bak`. If the file changes on disk while the window is open, the window reloads it. If you
+have unsaved changes at that moment, saving keeps both: your hand edits and the window's changes (if
+you added, removed, renamed or reordered layouts by hand, it asks before overwriting). A layout you edit in
+the window is written as `zones`, replacing its `grid`.
+
+[docs/configuration-mockup.html](docs/configuration-mockup.html) is the browser prototype this window was
+designed from. It doesn't read or write your configuration.
 
 ### Layouts
 
@@ -154,6 +178,7 @@ Add `| Out-String` in PowerShell to see the output (it's a windowed app).
 
 | Command | Does |
 |---|---|
+| `--settings` | Opens the settings window (in the running instance if there is one). |
 | `--check` | Validates `layouts.json` and lists the layouts. |
 | `--hittest X Y` | What Windows finds under a screen point (physical pixels). |
 | `--place HWND LAYOUT ZONE` | Places a window without the menu (0-based indices). |

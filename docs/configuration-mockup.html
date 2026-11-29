@@ -1,0 +1,628 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>CustomFancyZone - Configuration concept</title>
+<style>
+  :root { font-family: "Segoe UI", system-ui, sans-serif; color: #24232b; background: #e8e8ee; font-size: 14px; --accent: #6550c8; --border: #e5e4ec; }
+  * { box-sizing: border-box; }
+  body { margin: 0; }
+  button, input, select { font: inherit; }
+  button { cursor: pointer; }
+  button:focus-visible, input:focus-visible, select:focus-visible, summary:focus-visible { outline: 3px solid #8c79e4; outline-offset: 3px; }
+  button { border: 1px solid var(--border); border-radius: 7px; background: white; color: inherit; padding: 9px 15px; }
+  button:hover { background: #f3f0ff; }
+  button.primary { background: var(--accent); color: white; border-color: var(--accent); }
+  h1, h2, h3, p { margin: 0; }
+  h1 { font-size: 29px; font-weight: 600; letter-spacing: -.8px; }
+  h2 { font-size: 17px; font-weight: 600; }
+  h3 { font-size: 14px; font-weight: 600; }
+  .muted { color: #73717f; }
+  .app { max-width: 1440px; margin: 26px auto; min-height: calc(100vh - 52px); background: #f8f8fa; border: 1px solid #d5d3df; border-radius: 12px; box-shadow: 0 18px 60px #25213c18; overflow: hidden; }
+  .titlebar { height: 48px; display: flex; align-items: center; gap: 10px; padding: 0 22px; background: #f2f1f6; border-bottom: 1px solid var(--border); font-size: 12px; }
+  .logo { display: grid; grid-template-columns: 12px 7px; gap: 3px; padding: 5px; background: #e6e0ff; border-radius: 6px; }
+  .logo span { height: 19px; border-radius: 2px; background: var(--accent); }
+  .badge { font-size: 11px; color: #65548f; background: #eae5f8; border-radius: 5px; padding: 4px 8px; }
+  .titlebar .badge { margin-left: auto; }
+  .shell { display: grid; grid-template-columns: 225px minmax(0, 1fr); min-height: calc(100vh - 102px); }
+  aside { background: #f2f1f6; border-right: 1px solid var(--border); padding: 30px 13px 20px; display: flex; flex-direction: column; }
+  .brand { padding: 0 15px 27px; }
+  .brand strong { font-size: 18px; letter-spacing: -.4px; }
+  .brand p { font-size: 12px; margin-top: 6px; }
+  .nav-label { font-size: 10px; letter-spacing: 1.5px; color: #8a8795; padding: 12px 15px; }
+  nav button { display: flex; align-items: center; gap: 12px; width: 100%; text-align: left; border: 0; background: transparent; margin-bottom: 5px; padding: 12px 15px; }
+  nav button[aria-current="page"] { background: #e6e1f4; color: #5540b0; font-weight: 600; box-shadow: inset 3px 0 var(--accent); }
+  .nav-icon { font-size: 19px; width: 22px; text-align: center; }
+  .side-note { margin-top: auto; padding: 45px 15px 0; font-size: 12px; line-height: 1.7; color: #827e90; }
+  main { padding: 32px 38px 22px; min-width: 0; }
+  .page-header { display: flex; justify-content: space-between; align-items: center; gap: 20px; margin-bottom: 25px; }
+  .page-header p { margin-top: 9px; line-height: 1.5; }
+  .card { background: white; border: 1px solid var(--border); border-radius: 9px; }
+  .preview-head { padding: 18px 22px; display: flex; align-items: center; justify-content: space-between; gap: 12px; border-bottom: 1px solid var(--border); }
+  .eyebrow { color: #8b879b; font-size: 10px; letter-spacing: 1.6px; margin-bottom: 5px; }
+  .monitor-info { font-size: 12px; color: #787483; }
+  .target-card { padding: 18px 22px; margin-bottom: 18px; }
+  .target-fields { display: grid; grid-template-columns: minmax(180px, 2fr) repeat(3, minmax(80px, 1fr)) auto; gap: 12px; align-items: end; }
+  .target-fields .field { margin-top: 12px; min-width: 0; }
+  .target-card p, .pixel-editor p { font-size: 12px; line-height: 1.6; margin-top: 10px; }
+  .pixel-editor { margin-top: 18px; padding: 16px 20px; }
+  .pixel-entry { display: flex; gap: 10px; margin-top: 8px; }
+  .pixel-entry input { min-width: 0; }
+  .pixel-entry button { white-space: nowrap; }
+  .column-summary { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
+  .column-summary span { background: #eee9fa; color: #614d9f; border-radius: 5px; padding: 6px 10px; font-size: 12px; }
+  .error { color: #a4262c; }
+  .preview-body { padding: 24px; background: #fcfcfd; }
+  .desktop { position: relative; aspect-ratio: 16 / 9; margin: auto; border-radius: 8px; overflow: hidden; border: 1px solid #c7c4dd; background: radial-gradient(ellipse at 15% 95%, #c3b2e8 0, transparent 55%), radial-gradient(ellipse at 90% 10%, #ccd8f5 0, transparent 65%), linear-gradient(125deg, #e9e1f2, #d3d0e9); }
+  .desktop::before { content: ""; position: absolute; width: 70%; height: 160%; border: 35px solid #ffffff30; border-radius: 50%; top: -45%; left: 30%; transform: rotate(-30deg); }
+  .workarea { position: absolute; inset: 0 0 2.7778%; }
+  .zone { position: absolute; border: 1px solid #ffffffb0; background: #ffffff5c; color: #655d86; border-radius: 6px; display: flex; flex-direction: column; justify-content: center; align-items: center; padding: 0; gap: 8px; overflow: hidden; }
+  .zone:hover { background: #f2edffb0; }
+  .zone.selected { border: 2px solid #7f65d3; background: #eae2ffac; color: #5842a4; box-shadow: inset 0 0 0 3px #ffffff40; }
+  .zone .number { display: grid; place-items: center; font-size: 25px; width: 49px; height: 49px; background: #ffffff7d; border-radius: 10px; }
+  .zone .dimensions { font-size: 12px; }
+  .zone .pixels { font-size: 13px; font-weight: 600; }
+  .zone .zone-name { font-size: 11px; opacity: .75; }
+  .taskbar { position: absolute; bottom: 0; height: 28px; width: 100%; display: flex; align-items: center; justify-content: center; gap: 10px; background: #eeedf8c9; border-top: 1px solid #ffffff60; }
+  .taskbar span { width: 12px; height: 12px; border-radius: 3px; background: #9e92cb; }
+  .taskbar span:first-child { background: #677fcc; }
+  .divider { position: absolute; z-index: 2; background: transparent; border: 0; border-radius: 0; padding: 0; touch-action: none; }
+  .divider:hover, .divider:focus-visible { background: #6550c830; }
+  .divider.vertical { width: 16px; height: 100%; top: 0; transform: translateX(-50%); cursor: col-resize; }
+  .divider.horizontal { height: 16px; width: 100%; left: 0; transform: translateY(-50%); cursor: row-resize; }
+  .divider::after { content: ""; position: absolute; border-radius: 8px; background: #fff; box-shadow: 0 1px 5px #40324c30; border: 1px solid #c2b4e5; }
+  .divider.vertical::after { width: 5px; height: 32px; top: calc(50% - 16px); left: 5px; }
+  .divider.horizontal::after { height: 5px; width: 32px; left: calc(50% - 16px); top: 5px; }
+  .preview-caption { display: flex; justify-content: space-between; gap: 10px; margin-top: 13px; font-size: 12px; color: #7b758c; }
+  .preview-caption strong { font-weight: 500; color: #66519e; }
+  .editor-grid { display: grid; grid-template-columns: minmax(0, 1fr) 270px; gap: 20px; margin-top: 22px; }
+  .section-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 13px; gap: 10px; }
+  .text-button { color: var(--accent); background: transparent; border: 0; padding: 5px; }
+  .presets { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; }
+  .preset { padding: 12px 10px 9px; text-align: left; min-width: 0; background: white; }
+  .preset[aria-pressed="true"] { border: 2px solid var(--accent); padding: 11px 9px 8px; background: #f8f6ff; }
+  .mini { height: 49px; position: relative; margin-bottom: 9px; background: #f3f1f8; border-radius: 3px; overflow: hidden; }
+  .mini span { position: absolute; background: #cfc7e9; border: 2px solid white; border-radius: 3px; }
+  .preset[aria-pressed="true"] .mini span { background: #9b86de; }
+  .preset strong { display: block; font-size: 12px; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .preset small { font-size: 10px; color: #898394; }
+  .inspector { padding: 17px 19px; }
+  .inspector h2 { font-size: 15px; }
+  .field { display: block; margin-top: 16px; }
+  .field-label { display: flex; justify-content: space-between; font-size: 12px; margin-bottom: 8px; }
+  input[type="text"], select, input[type="number"] { width: 100%; padding: 7px 9px; border: 1px solid #dcd9e5; border-radius: 5px; background: #fff; color: inherit; }
+  input[type="range"] { width: 100%; accent-color: var(--accent); }
+  .inspector .muted { font-size: 11px; line-height: 1.6; margin-top: 13px; }
+  .quick-settings { margin-top: 21px; }
+  .setting { display: flex; align-items: center; justify-content: space-between; gap: 25px; padding: 17px 20px; }
+  .setting + .setting { border-top: 1px solid var(--border); }
+  .setting p { color: #7f798b; font-size: 12px; margin-top: 5px; line-height: 1.5; }
+  .toggle { appearance: none; width: 38px; height: 21px; border-radius: 20px; border: 1px solid #aaa5b5; background: #b6b1c2; position: relative; cursor: pointer; flex-shrink: 0; }
+  .toggle::before { content: ""; position: absolute; width: 13px; height: 13px; border-radius: 50%; background: white; top: 3px; left: 3px; transition: left .15s; }
+  .toggle:checked { background: var(--accent); border-color: var(--accent); }
+  .toggle:checked::before { left: 20px; }
+  footer { display: flex; justify-content: space-between; align-items: center; gap: 12px; margin-top: 23px; font-size: 11px; color: #86808f; }
+  #status { color: #65519a; }
+  .behavior-card { margin-top: 18px; }
+  .behavior-card input[type="number"] { width: 110px; }
+  dialog { border: 1px solid var(--border); border-radius: 12px; padding: 24px; width: min(700px, 90vw); box-shadow: 0 20px 80px #24203540; }
+  dialog::backdrop { background: #211c3850; }
+  dialog p { margin: 12px 0; line-height: 1.6; }
+  textarea { width: 100%; height: 360px; resize: vertical; border: 1px solid var(--border); border-radius: 6px; padding: 12px; font-family: Consolas, monospace; font-size: 12px; background: #faf9fc; }
+  [hidden] { display: none !important; }
+  @media (max-width: 1150px) { .target-fields { grid-template-columns: repeat(3, minmax(0, 1fr)); } .target-fields .field:first-child { grid-column: 1 / -1; } .target-fields button { grid-column: 1 / -1; } }
+  @media (min-width: 1500px) { .app { margin-top: 40px; min-height: 900px; } .shell { min-height: 850px; } }
+  @media (max-width: 1050px) { .app { margin: 0; border-radius: 0; } .shell { grid-template-columns: 185px minmax(0, 1fr); } main { padding: 25px; } .editor-grid { grid-template-columns: 1fr; } .presets { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
+  @media (max-width: 650px) { .shell { grid-template-columns: 1fr; } aside { padding: 12px; border-right: 0; } .brand, .nav-label, .side-note { display: none; } nav { display: flex; gap: 8px; } nav button { margin: 0; } main { padding: 20px 15px; } .page-header { align-items: start; } h1 { font-size: 25px; } .page-header button { padding: 8px; white-space: nowrap; } .preview-body { padding: 12px; } .monitor-info { display: none; } .zone { gap: 3px; } .zone .number { font-size: 14px; width: 24px; height: 24px; } .zone .pixels, .zone .dimensions { font-size: 9px; } .zone .zone-name { display: none; } .presets { grid-template-columns: repeat(2, minmax(0, 1fr)); } .preview-caption, footer { flex-wrap: wrap; } .target-card, .pixel-editor { padding: 15px; } }
+</style>
+</head>
+<body>
+<div class="app">
+  <div class="titlebar"><div class="logo" aria-hidden="true"><span></span><span></span></div>CustomFancyZone Settings<span class="badge">INTERACTIVE CONCEPT</span></div>
+  <div class="shell">
+    <aside>
+      <div class="brand"><strong>CustomFancyZone</strong><p class="muted">Your windows. Your workspace.</p></div>
+      <div class="nav-label">CONFIGURATION</div>
+      <nav aria-label="Settings pages">
+        <button type="button" data-page="layouts" aria-current="page"><span class="nav-icon" aria-hidden="true">&#9638;</span>Layouts</button>
+        <button type="button" data-page="behavior"><span class="nav-icon" aria-hidden="true">&#9881;</span>Behavior</button>
+      </nav>
+      <div class="side-note">A calmer way to arrange<br>everything you work with.<br><br>PowerToys-inspired design<br>Not connected to the app</div>
+    </aside>
+    <main>
+      <section id="layouts-page" aria-labelledby="layouts-title">
+        <header class="page-header"><div><h1 id="layouts-title">Layouts</h1><p class="muted">Make room for the way you work.</p></div><button class="primary" id="duplicate">+ Duplicate layout</button></header>
+        <div class="card target-card">
+          <h2>Target display</h2>
+          <form id="target-form" class="target-fields">
+            <label class="field" for="target-display"><span class="field-label">Preview monitor</span><select id="target-display"><option value="qhd">Sample 1 - QHD (2560 x 1440)</option><option value="ultrawide">Sample 2 - Super ultrawide (5120 x 1440)</option><option value="fullhd">Sample 3 - Full HD (1920 x 1080)</option><option value="custom">Custom dimensions</option></select></label>
+            <label class="field" for="monitor-width"><span class="field-label">Width (px)</span><input id="monitor-width" type="number" min="640" max="32768" value="2560" required></label>
+            <label class="field" for="monitor-height"><span class="field-label">Height (px)</span><input id="monitor-height" type="number" min="480" max="32768" value="1440" required></label>
+            <label class="field" for="taskbar-height"><span class="field-label">Taskbar (px)</span><input id="taskbar-height" type="number" min="0" max="32767" value="40" required></label>
+            <button type="submit" id="apply-target">Apply target</button>
+          </form>
+          <p class="muted" id="target-summary">Sample dimensions only; real monitors are not detected. Pixel values use 100% scaling.</p>
+          <p class="error" id="target-error" role="alert" hidden></p>
+        </div>
+        <div class="card">
+          <div class="preview-head"><div><div class="eyebrow">LIVE LAYOUT PREVIEW</div><h2 id="preview-title">60 / 40</h2></div><div class="monitor-info" id="monitor-info">Sample display &middot; 2560 &times; 1440 &middot; 100% scaling</div></div>
+          <div class="preview-body">
+            <div class="desktop" aria-label="Simulated desktop, not your actual monitor">
+              <div class="workarea" id="workarea"></div>
+              <div class="taskbar" aria-hidden="true"><span></span><span></span><span></span><span></span><span></span></div>
+            </div>
+            <div class="preview-caption"><span>Drag a divider to resize. Click a zone to edit it.</span><strong id="preview-summary">2 zones &middot; 0 px gap</strong></div>
+          </div>
+        </div>
+        <div class="card pixel-editor">
+          <form id="pixel-form">
+            <label for="column-pixels"><strong>Column widths (px)</strong></label>
+            <div class="pixel-entry"><input id="column-pixels" type="text" value="1536 / 1024" placeholder="1280 / 2560 / 1280" aria-describedby="pixel-help" required><button type="submit">Apply widths</button></div>
+          </form>
+          <p class="muted" id="pixel-help">Enter two or three widths separated by spaces, /, or commas. They must add up to the target width. Widths are before gaps; percentages stay portable to other monitors.</p>
+          <div class="column-summary" id="column-summary" aria-label="Column pixels and percentages"></div>
+          <p class="error" id="pixel-warning" role="status" hidden>Some columns round to 0 px on this target. Choose a wider target or adjust the widths before using this layout.</p>
+          <p class="error" id="pixel-error" role="alert" hidden></p>
+        </div>
+        <div class="editor-grid">
+          <div><div class="section-head"><h2>Your layouts</h2><span class="muted" id="layout-count">8 layouts</span></div><div class="presets" id="presets" aria-label="Layout presets"></div></div>
+          <div class="card inspector">
+            <h2 id="zone-title">Zone 1</h2>
+            <label class="field"><span class="field-label">Layout name</span><input id="layout-name" type="text" maxlength="60" value="60 / 40"></label>
+            <label class="field" for="split"><span class="field-label">Left column width <output id="split-value" for="split">60%</output></span><input id="split" type="range" min="10" max="90" value="60"></label>
+            <label class="field" id="end-field" for="end-split" hidden><span class="field-label">Second divider position <output id="end-value" for="end-split">75%</output></span><input id="end-split" type="range" min="1" max="99" step="any" value="75"></label>
+            <label class="field" id="row-field" for="row-split" hidden><span class="field-label">Top row height <output id="row-value" for="row-split">50%</output></span><input id="row-split" type="range" min="10" max="90" value="50"></label>
+            <p class="muted" id="zone-size"></p>
+            <label class="field"><span class="field-label">Window zoom in this zone</span><select id="zoom"><option value="">Leave unchanged</option><option>67</option><option>75</option><option>80</option><option>90</option><option>100</option><option>110</option><option>125</option><option>150</option></select></label>
+            <p class="muted">Zoom uses the window's own shortcuts. This concept does not move or zoom real windows.</p>
+          </div>
+        </div>
+        <div class="quick-settings card">
+          <div class="setting"><div><h3><label for="zone-gap">Space between windows</label></h3><p>Preview the breathing room around your zones.</p></div><div style="width:150px"><label class="field-label" for="zone-gap">Gap <output id="gap-value" for="zone-gap">0 px</output></label><input id="zone-gap" type="range" min="0" max="32" value="0"></div></div>
+          <div class="setting"><div><h3><label for="snap-assist">Snap Assist</label></h3><p>Offer other open windows to fill the remaining zones.</p></div><input class="toggle" type="checkbox" id="snap-assist" checked></div>
+        </div>
+      </section>
+      <section id="behavior-page" aria-labelledby="behavior-title" hidden>
+        <header class="page-header"><div><h1 id="behavior-title">Behavior</h1><p class="muted">Small details that make snapping feel natural.</p></div><span class="badge">PREVIEW ONLY</span></header>
+        <div class="card behavior-card">
+          <div class="setting"><div><h3><label for="hover-delay">Hover delay</label></h3><p>Milliseconds over Maximize before the layout menu opens.</p></div><input id="hover-delay" type="number" min="0" max="10000" step="50" value="400" required></div>
+          <div class="setting"><div><h3><label for="hide-delay">Hide delay</label></h3><p>Milliseconds before the menu closes after the pointer leaves.</p></div><input id="hide-delay" type="number" min="0" max="10000" step="50" value="350" required></div>
+          <div class="setting"><div><h3><label for="show-preview">Show on-screen zone preview</label></h3><p>Highlight where a window will land when hovering a zone.</p></div><input class="toggle" type="checkbox" id="show-preview" checked></div>
+          <div class="setting"><div><h3><label for="show-names">Show layout names</label></h3><p>Display the layout name at the bottom of the snap menu.</p></div><input class="toggle" type="checkbox" id="show-names" checked></div>
+          <div class="setting"><div><h3><label for="show-zoom">Show zoom controls</label></h3><p>Include minus, reset, and plus controls in the snap menu.</p></div><input class="toggle" type="checkbox" id="show-zoom" checked></div>
+        </div>
+        <p class="muted" style="margin-top:20px;line-height:1.7">These controls edit the demo configuration only. Native Windows settings, startup, and actual window behavior are untouched.</p>
+      </section>
+      <footer><span id="status" role="status">Preview only. Changes stay in this page until reload.</span><div><button class="text-button" id="reset">Reset demo</button><button id="view-json">View demo JSON</button></div></footer>
+    </main>
+  </div>
+</div>
+<dialog id="json-dialog" aria-labelledby="json-title">
+  <div class="section-head"><h2 id="json-title">Demo configuration</h2><button id="close-json">Close</button></div>
+  <p class="muted">An example in the app's configuration format, not your current settings. Nothing is saved to disk or applied to Windows. Reloading resets this demo.</p>
+  <textarea id="json-output" aria-label="Demo configuration JSON" readonly spellcheck="false"></textarea>
+</dialog>
+<script>
+  const initialLayouts = [
+    { name: '50 / 50', split: 50 }, { name: '55 / 45', split: 55 },
+    { name: '60 / 40', split: 60 }, { name: '2/3 | 1/3', split: 200 / 3 },
+    { name: '68 / 32', split: 68 }, { name: '74 / 26', split: 74 },
+    { name: '80 / 20', split: 80 }, { name: 'Four quarters', split: 50, row: 50 },
+    { name: '25 / 50 / 25', split: 25, end: 75 }
+  ];
+  const defaults = { zoneGap: 0, snapAssist: true, hoverDelayMs: 400, hideDelayMs: 350, showPreview: true, showNames: true, showZoomBar: true };
+  let layouts = structuredClone(initialLayouts);
+  let settings = { ...defaults };
+  let selected = 2;
+  let selectedZone = 0;
+  const displays = {
+    qhd: { width: 2560, height: 1440, taskbar: 40 },
+    ultrawide: { width: 5120, height: 1440, taskbar: 40 },
+    fullhd: { width: 1920, height: 1080, taskbar: 40 }
+  };
+  let target = { ...displays.qhd };
+  let targetChoice = 'qhd';
+  const byId = id => document.getElementById(id);
+  const format = value => Number(value.toFixed(value > 0 && value < .1 ? 4 : 1));
+  const current = () => layouts[selected];
+  const announce = message => { byId('status').textContent = message; };
+
+  function zones(layout) {
+    const edges = [0, layout.split, ...(layout.end === undefined ? [] : [layout.end]), 100];
+    const rows = layout.row === undefined ? [0, 100] : [0, layout.row, 100];
+    return rows.slice(0, -1).flatMap((y, row) =>
+      edges.slice(0, -1).map((x, column) => [x, y, edges[column + 1] - x, rows[row + 1] - y]));
+  }
+
+  function columnWidths(layout) {
+    const edges = [0, layout.split, ...(layout.end === undefined ? [] : [layout.end]), 100];
+    // Round boundaries, not individual widths, so all columns always total the target width.
+    return edges.slice(0, -1).map((x, index) =>
+      Math.round(edges[index + 1] * target.width / 100) - Math.round(x * target.width / 100));
+  }
+
+  function zonePixels([x, y, width, height]) {
+    const workHeight = target.height - target.taskbar;
+    return [
+      Math.round((x + width) * target.width / 100) - Math.round(x * target.width / 100),
+      Math.round((y + height) * workHeight / 100) - Math.round(y * workHeight / 100)
+    ];
+  }
+
+  function zoneGeometry([x, y, width, height]) {
+    const gap = settings.zoneGap, half = Math.floor(gap / 2);
+    const workHeight = target.height - target.taskbar;
+    const left = x + (x <= .001 ? gap : gap - half) / target.width * 100;
+    const top = y + (y <= .001 ? gap : gap - half) / workHeight * 100;
+    const right = x + width - (x + width >= 99.999 ? gap : half) / target.width * 100;
+    const bottom = y + height - (y + height >= 99.999 ? gap : half) / workHeight * 100;
+    return { left: `${left}%`, top: `${top}%`, width: `${Math.max(0, right - left)}%`, height: `${Math.max(0, bottom - top)}%` };
+  }
+
+  function syncPixelSummary() {
+    const widths = columnWidths(current());
+    byId('column-pixels').value = widths.join(' / ');
+    byId('column-summary').replaceChildren();
+    widths.forEach((width, index) => {
+      const chip = document.createElement('span');
+      chip.textContent = `Column ${index + 1}: ${width} px \u00b7 ${format(zones(current())[index][2])}%`;
+      byId('column-summary').append(chip);
+    });
+    byId('pixel-warning').hidden = !widths.some(width => width === 0);
+    byId('pixel-error').hidden = true;
+  }
+
+  function syncTarget() {
+    byId('target-display').value = targetChoice;
+    byId('monitor-width').value = target.width;
+    byId('monitor-height').value = target.height;
+    byId('taskbar-height').value = target.taskbar;
+    byId('target-error').hidden = true;
+    byId('target-summary').textContent = `Preview only \u00b7 ${target.width} \u00d7 ${target.height} display \u00b7 ${target.width} \u00d7 ${target.height - target.taskbar} work area \u00b7 100% scaling. Real monitors are not detected.`;
+    byId('monitor-info').textContent = `${targetChoice === 'custom' ? 'Custom' : 'Sample'} display \u00b7 ${target.width} \u00d7 ${target.height}`;
+    const desktop = document.querySelector('.desktop');
+    desktop.style.aspectRatio = `${target.width} / ${target.height}`;
+    desktop.style.width = `min(100%, ${365 * target.width / target.height}px)`;
+    byId('workarea').style.bottom = `${target.taskbar / target.height * 100}%`;
+    document.querySelector('.taskbar').style.height = `${target.taskbar / target.height * 100}%`;
+    document.querySelector('.taskbar').hidden = target.taskbar === 0;
+  }
+
+  function splitBounds(key) {
+    if (key === 'row') return [10, 90];
+    const left = key === 'split' ? 0 : current().split;
+    const right = key === 'split' ? (current().end ?? 100) : 100;
+    const value = current()[key] ?? (left + right) / 2;
+    // Preserve subpixel columns after switching targets without allowing boundaries to cross.
+    const margin = Math.min(100 / target.width, value - left, right - value);
+    return [left + margin, right - margin];
+  }
+
+  function renderPresets() {
+    const focusedPreset = [...byId('presets').children].indexOf(document.activeElement);
+    byId('presets').replaceChildren();
+    layouts.forEach((layout, index) => {
+      const button = document.createElement('button');
+      button.className = 'preset';
+      button.setAttribute('aria-pressed', String(index === selected));
+      button.setAttribute('aria-label', `Select ${layout.name}`);
+      const miniature = document.createElement('div');
+      miniature.className = 'mini';
+      miniature.setAttribute('aria-hidden', 'true');
+      zones(layout).forEach(([x, y, width, height]) => {
+        const tile = document.createElement('span');
+        Object.assign(tile.style, { left: `${x}%`, top: `${y}%`, width: `${width}%`, height: `${height}%` });
+        miniature.append(tile);
+      });
+      const name = document.createElement('strong');
+      name.textContent = layout.name;
+      const description = document.createElement('small');
+      description.textContent = `${zones(layout).length} zones`;
+      button.append(miniature, name, description);
+      button.addEventListener('click', () => { selected = index; selectedZone = 0; render(); });
+      byId('presets').append(button);
+    });
+    byId('layout-count').textContent = `${layouts.length} layouts`;
+    if (focusedPreset >= 0) byId('presets').children[focusedPreset]?.focus({ preventScroll: true });
+  }
+
+  function syncInspector() {
+    byId('zone-title').textContent = `Zone ${selectedZone + 1}`;
+    byId('layout-name').value = current().name;
+    byId('split').value = current().split;
+    const widths = columnWidths(current());
+    byId('split-value').textContent = `${format(current().split)}% \u00b7 ${widths[0]} px`;
+    for (const [id, key] of [['split', 'split'], ['end-split', 'end']]) {
+      const [min, max] = splitBounds(key);
+      byId(id).min = min;
+      byId(id).max = max;
+      byId(id).step = 'any';
+      byId(id).value = current()[key] ?? 75;
+    }
+    byId('end-field').hidden = current().end === undefined;
+    byId('end-value').textContent = `${format(current().end ?? 75)}%`;
+    byId('row-field').hidden = current().row === undefined;
+    byId('row-split').value = current().row ?? 50;
+    byId('row-value').textContent = `${format(current().row ?? 50)}%`;
+    byId('zoom').value = current().zoom?.[selectedZone] ?? '';
+    const zone = zones(current())[selectedZone];
+    const [width, height] = zonePixels(zone);
+    byId('zone-size').textContent = `Zone size before gaps: ${width} \u00d7 ${height} px (${format(zone[2])}% \u00d7 ${format(zone[3])}% of work area).`;
+  }
+
+  function renderPreview() {
+    const workarea = byId('workarea');
+    workarea.replaceChildren();
+    byId('preview-title').textContent = current().name;
+    byId('preview-summary').textContent = `${zones(current()).length} zones \u00b7 ${settings.zoneGap} px gap`;
+    zones(current()).forEach(([x, y, width, height], index) => {
+      const zone = document.createElement('button');
+      zone.className = `zone${index === selectedZone ? ' selected' : ''}`;
+      zone.setAttribute('aria-label', `Zone ${index + 1}, ${format(width)} percent wide, ${format(height)} percent tall`);
+      zone.setAttribute('aria-pressed', String(index === selectedZone));
+      Object.assign(zone.style, zoneGeometry([x, y, width, height]));
+      const number = document.createElement('span');
+      number.className = 'number';
+      number.textContent = index + 1;
+      const dimensions = document.createElement('span');
+      dimensions.className = 'dimensions';
+      dimensions.textContent = `${format(width)}% \u00d7 ${format(height)}%`;
+      const pixels = document.createElement('span');
+      pixels.className = 'pixels';
+      const [pixelWidth, pixelHeight] = zonePixels([x, y, width, height]);
+      pixels.textContent = `${pixelWidth} \u00d7 ${pixelHeight} px`;
+      const name = document.createElement('span');
+      name.className = 'zone-name';
+      name.textContent = current().zoom?.[index] ? `Zoom ${current().zoom[index]}%` : 'Click to edit';
+      zone.append(number, pixels, dimensions, name);
+      zone.addEventListener('click', () => {
+        selectedZone = index;
+        workarea.querySelectorAll('.zone').forEach((element, i) => {
+          element.classList.toggle('selected', i === index);
+          element.setAttribute('aria-pressed', String(i === index));
+        });
+        syncInspector();
+      });
+      workarea.append(zone);
+    });
+    addDivider('vertical', 'split');
+    if (current().end !== undefined) addDivider('vertical', 'end');
+    if (current().row !== undefined) addDivider('horizontal', 'row');
+  }
+
+  function setSplit(key, value) {
+    const [min, max] = splitBounds(key);
+    current()[key] = Math.min(max, Math.max(min, value));
+    announce('Demo updated. No changes applied to the app.');
+    syncInspector();
+    syncPixelSummary();
+    renderPresets();
+  }
+
+  function addDivider(direction, key) {
+    const handle = document.createElement('div');
+    handle.className = `divider ${direction}`;
+    handle.dataset.key = key;
+    handle.tabIndex = 0;
+    handle.setAttribute('role', 'slider');
+    handle.setAttribute('aria-label', key === 'end' ? 'Second divider position' : direction === 'vertical' ? 'Left column width' : 'Top row height');
+    function position() {
+      const [min, max] = splitBounds(key);
+      handle.setAttribute('aria-valuemin', String(min));
+      handle.setAttribute('aria-valuemax', String(max));
+      handle.setAttribute('aria-valuenow', String(current()[key]));
+      handle.setAttribute('aria-valuetext', `${format(current()[key])} percent`);
+      handle.style[direction === 'vertical' ? 'left' : 'top'] = `${current()[key]}%`;
+    }
+    position();
+    handle.addEventListener('keydown', event => {
+      let value = current()[key];
+      if (event.key === 'ArrowLeft' || event.key === 'ArrowDown') value -= 1;
+      else if (event.key === 'ArrowRight' || event.key === 'ArrowUp') value += 1;
+      else if (event.key === 'Home') value = splitBounds(key)[0];
+      else if (event.key === 'End') value = splitBounds(key)[1];
+      else return;
+      event.preventDefault();
+      setSplit(key, value);
+      updateZoneGeometry();
+      position();
+    });
+    handle.addEventListener('pointerdown', event => {
+      if (event.button !== 0) return;
+      handle.setPointerCapture(event.pointerId);
+    });
+    handle.addEventListener('pointermove', event => {
+      if (!handle.hasPointerCapture(event.pointerId)) return;
+      const bounds = byId('workarea').getBoundingClientRect();
+      const value = direction === 'vertical' ? (event.clientX - bounds.left) / bounds.width : (event.clientY - bounds.top) / bounds.height;
+      setSplit(key, direction === 'vertical' ? Math.round(value * target.width) / target.width * 100 : Math.round(value * 100));
+      updateZoneGeometry();
+      position();
+    });
+    handle.addEventListener('pointerup', event => {
+      if (handle.hasPointerCapture(event.pointerId)) handle.releasePointerCapture(event.pointerId);
+    });
+    byId('workarea').append(handle);
+  }
+
+  function updateZoneGeometry() {
+    byId('workarea').querySelectorAll('.zone').forEach((zone, index) => {
+      const [x, y, width, height] = zones(current())[index];
+      Object.assign(zone.style, zoneGeometry([x, y, width, height]));
+      zone.querySelector('.dimensions').textContent = `${format(width)}% \u00d7 ${format(height)}%`;
+      const [pixelWidth, pixelHeight] = zonePixels([x, y, width, height]);
+      zone.querySelector('.pixels').textContent = `${pixelWidth} \u00d7 ${pixelHeight} px`;
+      zone.setAttribute('aria-label', `Zone ${index + 1}, ${format(width)} percent wide, ${format(height)} percent tall`);
+    });
+    byId('workarea').querySelectorAll('.divider').forEach(handle => {
+      const key = handle.dataset.key;
+      handle.style[key === 'row' ? 'top' : 'left'] = `${current()[key]}%`;
+      const [min, max] = splitBounds(key);
+      handle.setAttribute('aria-valuemin', String(min));
+      handle.setAttribute('aria-valuemax', String(max));
+      handle.setAttribute('aria-valuenow', String(current()[key]));
+    });
+  }
+
+  function render() { syncTarget(); renderPresets(); renderPreview(); syncInspector(); syncPixelSummary(); }
+  byId('target-display').addEventListener('change', event => {
+    if (event.target.value === 'custom') {
+      announce('Enter custom dimensions, then Apply target. The preview still uses the last applied target.');
+      return;
+    }
+    targetChoice = event.target.value;
+    target = { ...displays[targetChoice] };
+    render();
+    announce('Preview target changed. Percentages are unchanged; pixel widths reflect this display.');
+  });
+  for (const id of ['monitor-width', 'monitor-height', 'taskbar-height']) {
+    byId(id).addEventListener('input', () => {
+      byId('target-display').value = 'custom';
+      announce('Target dimensions not applied yet. Choose Apply target to update the preview.');
+    });
+  }
+  byId('target-form').addEventListener('submit', event => {
+    event.preventDefault();
+    const width = Number(byId('monitor-width').value);
+    const height = Number(byId('monitor-height').value);
+    const taskbar = Number(byId('taskbar-height').value);
+    if (taskbar >= height) {
+      byId('target-error').textContent = 'Taskbar height must be smaller than the display height.';
+      byId('target-error').hidden = false;
+      announce('Target not applied. Correct the taskbar height.');
+      return;
+    }
+    target = { width, height, taskbar };
+    targetChoice = 'custom';
+    render();
+    announce('Custom preview target applied. Percentages are unchanged; no actual monitor was configured.');
+  });
+  byId('pixel-form').addEventListener('submit', event => {
+    event.preventDefault();
+    const input = byId('column-pixels').value.trim();
+    const values = input.split(/[\s/,]+/).map(Number);
+    const fail = message => {
+      byId('pixel-error').textContent = message;
+      byId('pixel-error').hidden = false;
+      announce('Widths not applied. Correct the pixel values.');
+    };
+    if (!/^\d+(?:[\s/,]+\d+){1,2}$/.test(input) || values.some(value => !Number.isSafeInteger(value) || value <= 0)) {
+      fail('Enter two or three positive whole-pixel widths, for example 1280 / 2560 / 1280.');
+      return;
+    }
+    const total = values.reduce((sum, value) => sum + value, 0);
+    if (total !== target.width) {
+      fail(`These widths total ${total} px; the applied target is ${target.width} px wide. Adjust the widths or apply a different target.`);
+      return;
+    }
+    const previousZoneCount = zones(current()).length;
+    current().split = values[0] / target.width * 100;
+    if (values.length === 3) current().end = (values[0] + values[1]) / target.width * 100;
+    else delete current().end;
+    const changedZoneCount = zones(current()).length !== previousZoneCount;
+    if (changedZoneCount) {
+      delete current().zoom;
+      selectedZone = 0;
+    }
+    render();
+    announce(`Pixel widths applied to the demo.${changedZoneCount ? ' Zone count changed; per-zone zoom was cleared.' : ''} Percentages are portable; no monitor binding is exported.`);
+  });
+  for (const [id, key] of [['split', 'split'], ['end-split', 'end'], ['row-split', 'row']]) {
+    byId(id).addEventListener('input', event => { setSplit(key, Number(event.target.value)); renderPreview(); });
+  }
+  byId('layout-name').addEventListener('input', event => {
+    if (!event.target.value.trim()) {
+      event.target.setCustomValidity('Enter a layout name.');
+      event.target.reportValidity();
+      return;
+    }
+    event.target.setCustomValidity('');
+    current().name = event.target.value.trim();
+    byId('preview-title').textContent = current().name;
+    renderPresets();
+    announce('Demo layout renamed. No changes applied to the app.');
+  });
+  byId('layout-name').addEventListener('blur', () => {
+    byId('layout-name').value = current().name;
+    byId('layout-name').setCustomValidity('');
+  });
+  byId('zoom').addEventListener('change', event => {
+    current().zoom ??= zones(current()).map(() => null);
+    current().zoom[selectedZone] = event.target.value === '' ? null : Number(event.target.value);
+    renderPreview();
+    announce('Demo zone zoom updated. Real windows are untouched.');
+  });
+  const controls = [
+    ['zone-gap', 'zoneGap'], ['snap-assist', 'snapAssist'], ['hover-delay', 'hoverDelayMs'],
+    ['hide-delay', 'hideDelayMs'], ['show-preview', 'showPreview'], ['show-names', 'showNames'], ['show-zoom', 'showZoomBar']
+  ];
+  controls.forEach(([id, key]) => {
+    byId(id).addEventListener('input', event => {
+      const control = event.target;
+      if (!control.checkValidity()) { control.reportValidity(); return; }
+      settings[key] = control.type === 'checkbox' ? control.checked : Number(control.value);
+      byId('gap-value').textContent = `${settings.zoneGap} px`;
+      if (key === 'zoneGap') renderPreview();
+      announce('Demo setting updated. No changes applied to Windows.');
+    });
+  });
+  document.querySelectorAll('nav button').forEach(button => {
+    button.addEventListener('click', () => {
+      document.querySelectorAll('nav button').forEach(item => item.removeAttribute('aria-current'));
+      button.setAttribute('aria-current', 'page');
+      byId('layouts-page').hidden = button.dataset.page !== 'layouts';
+      byId('behavior-page').hidden = button.dataset.page !== 'behavior';
+    });
+  });
+  byId('duplicate').addEventListener('click', () => {
+    const copy = structuredClone(current());
+    copy.name = `${copy.name.slice(0, 45)} (copy ${layouts.length - initialLayouts.length + 1})`;
+    layouts.push(copy);
+    selected = layouts.length - 1;
+    selectedZone = 0;
+    render();
+    announce('Demo layout duplicated. Rename it and adjust its dividers.');
+  });
+  byId('reset').addEventListener('click', () => {
+    layouts = structuredClone(initialLayouts);
+    settings = { ...defaults };
+    selected = 2;
+    selectedZone = 0;
+    target = { ...displays.qhd };
+    targetChoice = 'qhd';
+    controls.forEach(([id, key]) => {
+      const control = byId(id);
+      if (control.type === 'checkbox') control.checked = settings[key];
+      else control.value = settings[key];
+    });
+    byId('gap-value').textContent = '0 px';
+    byId('layout-name').setCustomValidity('');
+    render();
+    announce('Demo reset. Your actual configuration was never changed.');
+  });
+  byId('view-json').addEventListener('click', () => {
+    const invalid = controls.map(([id]) => byId(id)).find(control => !control.checkValidity());
+    if (invalid) {
+      document.querySelector('nav button[data-page="behavior"]').click();
+      invalid.reportValidity();
+      announce('Correct the invalid setting before viewing demo JSON.');
+      return;
+    }
+    const config = {
+      ...settings, columns: 3, tileWidth: 96,
+      customButtons: [{ windowClass: 'UnrealWindow', right: 42, top: 0, width: 42, height: 30 }],
+      debugLog: false,
+      layouts: layouts.map(layout => ({
+        name: layout.name, zones: zones(layout),
+        ...(layout.zoom ? { zoom: layout.zoom } : {})
+      }))
+    };
+    byId('json-output').value = JSON.stringify(config, null, 2);
+    byId('json-dialog').showModal();
+  });
+  byId('close-json').addEventListener('click', () => byId('json-dialog').close());
+  render();
+</script>
+</body>
+</html>

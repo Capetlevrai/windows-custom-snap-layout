@@ -12,6 +12,7 @@ internal sealed class TrayApp : ApplicationContext
     private const string AppName = "CustomFancyZone";
     private const string RunKey = @"Software\Microsoft\Windows\CurrentVersion\Run";
     public const string QuitEventName = @"Local\CustomFancyZone.Quit";
+    public const string SettingsEventName = @"Local\CustomFancyZone.Settings";
 
     private readonly ConfigStore _store;
     private readonly NotifyIcon _tray;
@@ -22,6 +23,8 @@ internal sealed class TrayApp : ApplicationContext
     private readonly System.Windows.Forms.Timer _reloadDebounce = new() { Interval = 300 };
     private readonly FileSystemWatcher _watcher;
     private readonly EventWaitHandle _quitEvent;
+    private readonly EventWaitHandle _settingsEvent;
+    private SettingsForm? _settings;
     private readonly uint _ownPid = (uint)Environment.ProcessId;
     private readonly ToolStripMenuItem _nativeItem;
     private readonly ToolStripMenuItem _startupItem;
@@ -42,7 +45,7 @@ internal sealed class TrayApp : ApplicationContext
     private Theme _theme = Theme.Current();
     private long _outsideSince = -1;
 
-    public TrayApp(string exeDir)
+    public TrayApp(string exeDir, bool openSettings = false)
     {
         _store = new ConfigStore(Path.Combine(exeDir, "layouts.json"));
         _store.EnsureFile();
@@ -94,12 +97,18 @@ internal sealed class TrayApp : ApplicationContext
         ThreadPool.RegisterWaitForSingleObject(_quitEvent, (_, _) => _flyout.BeginInvoke(ExitThread),
             null, Timeout.Infinite, true);
 
+        // « CustomFancyZone --settings » lancé alors que l'outil tourne déjà : ouvre la fenêtre des paramètres.
+        _settingsEvent = new EventWaitHandle(false, EventResetMode.AutoReset, SettingsEventName);
+        ThreadPool.RegisterWaitForSingleObject(_settingsEvent, (_, _) => _flyout.BeginInvoke(OpenSettings),
+            null, Timeout.Infinite, false);
+
         _timer.Tick += (_, _) => OnTick();
         _timer.Start();
 
         Log.Write($"Démarrage : {_store.Layouts.Count} dispositions, config {_store.FilePath}");
         if (problems.Count > 0) Warn(problems);
         else if (NativeSnap.IsEnabled()) WarnNative();
+        if (openSettings) _flyout.BeginInvoke(OpenSettings);
     }
 
     // ---------------------------------------------------------------- Boucle de surveillance
@@ -375,6 +384,7 @@ internal sealed class TrayApp : ApplicationContext
         menu.Items.Add(new ToolStripMenuItem(AppName) { Enabled = false });
         menu.Items.Add(new ToolStripSeparator());
         menu.Items.Add(Strings.MenuEditLayouts, null, (_, _) => OpenConfig());
+        menu.Items.Add(Strings.MenuSettings, null, (_, _) => OpenSettings());
         menu.Items.Add(Strings.MenuOpenFolder, null, (_, _) => Shell(Path.GetDirectoryName(_store.FilePath)!));
         menu.Items.Add(Strings.MenuReload, null, (_, _) => Reload());
         menu.Items.Add(new ToolStripSeparator());
@@ -387,6 +397,24 @@ internal sealed class TrayApp : ApplicationContext
     }
 
     private void OpenConfig() => Shell(_store.FilePath);
+
+    private void OpenSettings()
+    {
+        if (_settings is { IsDisposed: false })
+        {
+            if (_settings.WindowState == FormWindowState.Minimized) _settings.WindowState = FormWindowState.Normal;
+            _settings.Activate();
+            return;
+        }
+        _settings = new SettingsForm(_store, problems =>
+        {
+            Log.Write($"Configuration enregistrée depuis les paramètres : {_store.Layouts.Count} dispositions");
+            foreach (var p in problems) Log.Write("layouts.json : " + p);
+        });
+        _settings.FormClosed += (_, _) => _settings = null;
+        _settings.Show();
+        _settings.Activate();
+    }
 
     private static void Shell(string path)
     {
@@ -405,6 +433,7 @@ internal sealed class TrayApp : ApplicationContext
         var problems = _store.Load();
         Log.Write($"Configuration relue : {_store.Layouts.Count} dispositions");
         if (problems.Count > 0) Warn(problems);
+        _settings?.StoreReloaded();
     }
 
     private void Warn(List<string> problems)
@@ -480,6 +509,7 @@ internal sealed class TrayApp : ApplicationContext
         _watcher.Dispose();
         _tray.Visible = false;
         _tray.Dispose();
+        _settings?.CloseDiscarding();
         _assist.Close();
         _preview.Close();
         _flyout.Close();

@@ -77,6 +77,116 @@ internal static class Strings
         $"\"{name}\": zoom {zoom} % out of range (25 to 500), ignored.",
         $"« {name} » : zoom {zoom} % hors limites (25 à 500), ignoré.");
 
+    // Fenêtre des paramètres.
+    public static string MenuSettings => T("Settings…", "Paramètres…");
+    public static string SettingsTitle => T("CustomFancyZone settings", "Paramètres de CustomFancyZone");
+    public static string NavLayouts => T("Layouts", "Dispositions");
+    public static string NavBehavior => T("Behavior", "Comportement");
+    public static string LayoutsIntro => T(
+        "Pick a layout, then drag the dividers in the preview or type exact column widths in pixels.",
+        "Choisis une disposition, puis fais glisser les séparateurs de l'aperçu ou tape la largeur exacte des colonnes en pixels.");
+    public static string BehaviorIntro => T(
+        "How the menu opens and what it shows.", "Ouverture du menu et ce qu'il affiche.");
+    public static string NewLayout => T("New ▾", "Nouvelle ▾");
+    public static string Duplicate => T("Duplicate", "Dupliquer");
+    public static string Delete => T("Delete", "Supprimer");
+    public static string MoveUp => T("Move up", "Monter");
+    public static string MoveDown => T("Move down", "Descendre");
+    public static string PresetTwoColumns => T("Two columns (50 / 50)", "Deux colonnes (50 / 50)");
+    public static string PresetThreeColumns => T("Three columns (25 / 50 / 25)", "Trois colonnes (25 / 50 / 25)");
+    public static string PresetEqualThirds => T("Three equal columns", "Trois colonnes égales");
+    public static string PresetQuarters => T("Four quarters", "Quatre quarts");
+    public static string CopyName(string name) => T($"{name} (copy)", $"{name} (copie)");
+    public static string LayoutName => T("Name", "Nom");
+    public static string TargetDisplay => T("Target display", "Écran cible");
+    public static string DisplayItem(int number, Size size, bool primary, Size work) => T(
+        $"Display {number}: {size.Width} × {size.Height}{(primary ? " (primary)" : "")} · work area {work.Width} × {work.Height}",
+        $"Écran {number} : {size.Width} × {size.Height}{(primary ? " (principal)" : "")} · zone de travail {work.Width} × {work.Height}");
+    public static string CustomDisplay => T("Custom resolution", "Résolution personnalisée");
+    public static string CustomWidth => T("Width", "Largeur");
+    public static string CustomHeight => T("Height", "Hauteur");
+    public static string CustomTaskbar => T("Taskbar", "Barre des tâches");
+    public static string ColumnWidths => T("Column widths (px)", "Largeur des colonnes (px)");
+    public static string Apply => T("Apply", "Appliquer");
+    public static string ColumnsHint(int total) => T(
+        $"Total: {total} px. Example: {total / 4} / {total - 2 * (total / 4)} / {total / 4}",
+        $"Total : {total} px. Exemple : {total / 4} / {total - 2 * (total / 4)} / {total / 4}");
+    public static string NotColumns => T(
+        "This layout isn't only full-height columns: applying widths replaces its zones with columns.",
+        "Cette disposition n'est pas faite que de colonnes pleine hauteur : appliquer des largeurs remplace ses zones par des colonnes.");
+    public static string PixelsInvalid => T(
+        $"Enter 1 to {LayoutMath.MaxColumns} whole widths in pixels, separated by spaces or /.",
+        $"Saisis de 1 à {LayoutMath.MaxColumns} largeurs entières en pixels, séparées par des espaces ou /.");
+    public static string PixelsSum(int sum, int total) => T(
+        $"These widths add up to {sum} px, they must total {total} px.",
+        $"Ces largeurs font {sum} px au total, il en faut {total}.");
+    public static string PixelsTooSmall => T(
+        $"Each column must be at least {LayoutMath.MinZonePixels} px wide.",
+        $"Chaque colonne doit faire au moins {LayoutMath.MinZonePixels} px.");
+    public static string ColumnZone => "Zone";
+    public static string ColumnPosition => T("Position (px)", "Position (px)");
+    public static string ColumnSize => T("Size (px)", "Taille (px)");
+    public static string ColumnPercent => T("Size (%)", "Taille (%)");
+    public static string ColumnWindow => T("Window with gaps (px)", "Fenêtre avec écarts (px)");
+    public static string ColumnZoom => "Zoom";
+    public static string SelectedZone(int number) => T($"Zone {number}", $"Zone {number}");
+    public static string ZoomWindow => T("Zoom the window to", "Zoomer la fenêtre à");
+    public static string SplitLeftRight => T("Split left | right", "Couper gauche | droite");
+    public static string SplitTopBottom => T("Split top / bottom", "Couper haut / bas");
+    public static string DeleteZone => T("Delete zone", "Supprimer la zone");
+    public static string ZoneTooSmallToSplit => T("This zone is too small to split.", "Cette zone est trop petite pour être coupée.");
+    public static string InvalidLayout(string problem) => T(
+        $"This layout has an error and is kept exactly as written: {problem} Fix it in layouts.json.",
+        $"Cette disposition contient une erreur et est conservée telle qu'écrite : {problem} Corrige-la dans layouts.json.");
+    public static string PreviewHint => T(
+        "Drag a divider, or click it and use the arrow keys (1 px, Shift = 1 %). Click a zone to select it.",
+        "Fais glisser un séparateur, ou clique-le et utilise les flèches (1 px, Maj = 1 %). Clique une zone pour la sélectionner.");
+    public static string HoverDelay => T("Open delay (ms)", "Délai d'ouverture (ms)");
+    public static string HoverDelayHint => T(
+        "How long the mouse stays on the Maximize button before the menu opens.",
+        "Temps passé sur le bouton Agrandir avant que le menu s'ouvre.");
+    public static string HideDelay => T("Close delay (ms)", "Délai de fermeture (ms)");
+    public static string HideDelayHint => T(
+        "How long the menu stays open after the mouse leaves it.",
+        "Temps pendant lequel le menu reste ouvert après que la souris l'a quitté.");
+    public static string Columns => T("Thumbnails per row", "Miniatures par ligne");
+    public static string TileWidth => T("Thumbnail width (px at 100 %)", "Largeur des miniatures (px à 100 %)");
+    public static string ZoneGap => T("Gap around windows (px at 100 %)", "Écart autour des fenêtres (px à 100 %)");
+    public static string ZoneGapHint => T(
+        "0 = windows touch, like Windows. The preview and the window sizes include it.",
+        "0 = fenêtres jointives, comme Windows. L'aperçu et la taille des fenêtres en tiennent compte.");
+    public static string ShowPreview => T("Show the zone on screen before clicking", "Montrer la zone à l'écran avant de cliquer");
+    public static string ShowNames => T("Show the hovered layout name in the menu", "Afficher le nom de la disposition survolée dans le menu");
+    public static string SnapAssist => T(
+        "Offer the other windows for the empty zones (Snap Assist)",
+        "Proposer les autres fenêtres pour les zones vides (assistance d'ancrage)");
+    public static string ShowZoomBar => T("Show the Zoom tile (− · ↺ · +)", "Afficher la vignette Zoom (− · ↺ · +)");
+    public static string DebugLog => T("Detailed log in CustomFancyZone.log (troubleshooting)", "Journal détaillé dans CustomFancyZone.log (dépannage)");
+    public static string OpenJson => T("Open layouts.json", "Ouvrir layouts.json");
+    public static string Discard => T("Discard changes", "Annuler les modifications");
+    public static string Save => T("Save", "Enregistrer");
+    public static string Unsaved => T("Unsaved changes.", "Modifications non enregistrées.");
+    public static string SavedStatus => T(
+        "Saved and applied. The previous file is in layouts.json.bak.",
+        "Enregistré et appliqué. L'ancien fichier est dans layouts.json.bak.");
+    public static string SaveNote => T(
+        "Saving changes only what you edited in layouts.json; your comments and formatting stay. You can still edit the file by hand.",
+        "L'enregistrement ne modifie dans layouts.json que ce que tu as changé ; tes commentaires et ta mise en forme restent. Tu peux toujours modifier le fichier à la main.");
+    public static string FileUnreadable(string message) => T(
+        $"layouts.json can't be read ({message}). The active settings are shown; saving replaces the file (backup: layouts.json.bak).",
+        $"layouts.json est illisible ({message}). Les réglages actifs sont affichés ; enregistrer remplace le fichier (copie : layouts.json.bak).");
+    public static string ReloadedFromDisk => T(
+        "layouts.json changed on disk and was reloaded.", "layouts.json a changé sur le disque et a été rechargé.");
+    public static string AskSaveOnClose => T("Save your changes before closing?", "Enregistrer les modifications avant de fermer ?");
+    public static string AskOverwrite => T(
+        "layouts.json was changed outside this window after it was opened. Overwrite those changes?",
+        "layouts.json a été modifié en dehors de cette fenêtre depuis son ouverture. Écraser ces modifications ?");
+    public static string SaveFailed(string message) => T($"Couldn't save: {message}", $"Enregistrement impossible : {message}");
+    public static string NeedOneLayout => T("Keep at least one valid layout.", "Garde au moins une disposition valide.");
+    public static string SavedFileHeader => T(
+        "// CustomFancyZone, saved by the settings window. Documentation: README.md",
+        "// CustomFancyZone, enregistré par la fenêtre des paramètres. Documentation : README.md");
+
     // Ligne de commande.
     public static string CliQuitSent => T("Quit signal sent.", "Signal d'arrêt envoyé.");
     public static string CliNoInstance => T("No running instance.", "Aucune instance en cours.");
@@ -101,6 +211,7 @@ internal static class Strings
         $"Chosen: \"{layout}\" zone {zone}", $"Choisi : « {layout} » zone {zone}");
     public static string CliHelp => T("""
         CustomFancyZone: with no argument, runs the tool in the notification area.
+          --settings                   opens the settings window (starts the tool if needed)
           --check                      validates layouts.json and lists the layouts
           --hittest X Y                what Windows finds under a point (physical pixels)
           --place HWND LAYOUT ZONE     places a window (HWND as 0x… or decimal)
@@ -112,6 +223,7 @@ internal static class Strings
           --quit                       closes the running instance
         """, """
         CustomFancyZone : sans argument, lance l'outil dans la zone de notification.
+          --settings                   ouvre la fenêtre des paramètres (lance l'outil si besoin)
           --check                      valide layouts.json et liste les dispositions
           --hittest X Y                ce que Windows trouve sous un point (pixels physiques)
           --place HWND DISPO ZONE      place une fenêtre (HWND en 0x… ou décimal)

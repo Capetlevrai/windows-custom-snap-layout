@@ -70,8 +70,8 @@ clique *Informations complémentaires > Exécuter quand même*.
 | Zoom − · ↺ · + | Envoie Ctrl − / Ctrl 0 / Ctrl + à la fenêtre survolée. Le menu reste ouvert pour enchaîner les crans. |
 | Clic sur □ lui-même | Agrandit normalement et ferme le menu. |
 
-Clic droit sur l'icône : modifier les dispositions, ouvrir le dossier, recharger, état du menu de Windows,
-lancer avec Windows, pause et quitter.
+Clic droit sur l'icône : modifier les dispositions, paramètres, ouvrir le dossier, recharger, état du menu
+de Windows, lancer avec Windows, pause et quitter. Un double-clic sur l'icône ouvre toujours `layouts.json`.
 
 ## Personnaliser
 
@@ -79,6 +79,32 @@ Tout se trouve dans `layouts.json`, à côté de l'exe (`%LOCALAPPDATA%\Programs
 l'installeur ; le menu de l'icône l'ouvre directement). Les commentaires `//` sont acceptés. En cas d'erreur, une
 notification l'explique et la configuration précédente reste active. Supprime le fichier pour retrouver les
 réglages d'origine.
+
+### Fenêtre de paramètres
+
+La fenêtre de paramètres est facultative : modifier `layouts.json` à la main marche exactement comme avant.
+Elle s'ouvre depuis le menu de l'icône (**Paramètres…**) ou avec `CustomFancyZone.exe --settings`, y compris
+quand l'outil tourne déjà.
+
+- **Dispositions** : ajouter, dupliquer, supprimer et réordonner ; déplacer les séparateurs dans l'aperçu, ou
+  en cliquer un et utiliser les flèches (1 px, Maj = 1 %) ; diviser ou supprimer des zones ; régler le zoom d'une zone.
+- **Écran cible** : choisis un de tes écrans, ou **Résolution personnalisée** (largeur, hauteur, barre des tâches),
+  pour voir chaque zone en pixels à côté de son pourcentage. **Largeur des colonnes (px)** accepte des largeurs
+  exactes dont la somme fait la largeur de la zone de travail, par ex. `1280 / 2560 / 1280` sur un écran de 5120
+  donne 25 / 50 / 25 %. Le fichier garde des pourcentages, donc une disposition marche sur tout écran. La
+  résolution personnalisée suppose une mise à l'échelle de 100 %.
+- **Comportement** : délais du menu, miniatures, marge et les autres options ci-dessous.
+
+**Enregistrer** modifie `layouts.json` sur place : seules les valeurs changées sont réécrites ; tes commentaires,
+ta mise en forme et les clés que la fenêtre ne connaît pas restent intacts. L'ancien fichier est gardé dans
+`layouts.json.bak`. Si le fichier change sur le disque pendant que la fenêtre est ouverte, elle le recharge.
+Si tu as des modifications non enregistrées à ce moment-là, l'enregistrement garde les deux : tes modifications
+à la main et celles de la fenêtre (si tu as ajouté, supprimé, renommé ou réordonné des dispositions à la main,
+elle demande avant d'écraser). Une disposition modifiée dans la fenêtre est écrite en `zones`, à la place de sa
+`grid`.
+
+[docs/configuration-mockup.html](docs/configuration-mockup.html) est le prototype navigateur (en anglais) qui a
+servi de base à cette fenêtre. Il ne lit ni n'écrit ta configuration.
 
 ### Dispositions
 
@@ -163,6 +189,7 @@ Ajouter `| Out-String` dans PowerShell pour voir la sortie (c'est une applicatio
 
 | Commande | Rôle |
 |---|---|
+| `--settings` | Ouvre la fenêtre de paramètres (dans l'instance en cours s'il y en a une). |
 | `--check` | Valide `layouts.json` et liste les dispositions. |
 | `--hittest X Y` | Ce que Windows trouve sous un point de l'écran (pixels physiques). |
 | `--place HWND DISPO ZONE` | Place une fenêtre sans le menu (index à partir de 0). |
