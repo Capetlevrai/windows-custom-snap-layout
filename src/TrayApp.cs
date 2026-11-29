@@ -318,7 +318,7 @@ internal sealed class TrayApp : ApplicationContext
         _flyout.ShowAt(new Rectangle(x, y, size.Width, size.Height));
 
         if (_store.Config.DebugLog)
-            Log.Write($"Menu ouvert pour {Native.Describe(target)}, bouton {button}, écran {work} @ {scale:0.##}x");
+            Log.Write($"Menu ouvert pour {Native.DescribeForLog(target)}, bouton {button}, écran {work} @ {scale:0.##}x");
     }
 
     private void HideFlyout()
@@ -359,9 +359,9 @@ internal sealed class TrayApp : ApplicationContext
         var zoom = chosen.Zoom[zone];
         var session = new PlacementSession(_work, emptyZones);
         bool ok = session.Place(target, rect, activate: !assist && zoom is null);
-        if (!ok) Log.Write($"Échec du placement de {Native.Describe(target)} (fenêtre administrateur ?)");
+        if (!ok) Log.Write($"Échec du placement de {Native.DescribeForLog(target)} (fenêtre administrateur ?)");
         else if (_store.Config.DebugLog)
-            Log.Write($"Placé {Native.Describe(target)} dans « {chosen.Name} » zone {zone + 1} -> {rect}");
+            Log.Write($"Placé {Native.DescribeForLog(target)} dans « {chosen.Name} » zone {zone + 1} -> {rect}");
         if (zoom is int pct) Zoom.Set(target, pct);
         if (assist) _assist.Start(session, emptyZooms, target, _theme, _scale);
     }

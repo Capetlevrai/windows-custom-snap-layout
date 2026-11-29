@@ -116,7 +116,7 @@ L'option **`zoom`** donne un zoom en % pour la fenêtre placée dans chaque zone
 | `snapAssist` | `true` | Proposer les autres fenêtres pour remplir les zones vides. |
 | `showZoomBar` | `true` | Case Zoom après la dernière disposition. |
 | `customButtons` | Unreal | Applis qui dessinent leur bouton Agrandir sans le déclarer à Windows : classe de fenêtre et position du bouton (pixels à 100 % depuis le coin haut-droit). |
-| `debugLog` | `false` | Journal détaillé dans `CustomFancyZone.log`. |
+| `debugLog` | `false` | Journal détaillé dans `CustomFancyZone.log`, avec les titres de fenêtres (omis sinon). |
 
 ## Comment ça marche
 
@@ -166,7 +166,7 @@ Ajouter `| Out-String` dans PowerShell pour voir la sortie (c'est une applicatio
 | `--place HWND DISPO ZONE` | Place une fenêtre sans le menu (index à partir de 0). |
 | `--assist HWND DISPO ZONE [HWND…]` | Place une fenêtre puis lance l'assistance (éventuellement limitée aux fenêtres données). |
 | `--zoom HWND +\|-\|0\|POURCENT` | Zoome une fenêtre. |
-| `--native off\|restore` | Coupe ou rétablit le menu d'ancrage de Windows au survol (redémarre l'Explorateur). |
+| `--native off\|restore\|on` | Coupe le menu d'ancrage de Windows au survol, le rétablit tel qu'avant si l'outil l'a coupé, ou le force (redémarre l'Explorateur). |
 | `--demo [SECONDES] [DISPO ZONE]` | Affiche le menu au centre de l'écran. |
 | `--quit` | Ferme l'instance en cours. |
 
@@ -176,7 +176,7 @@ Ajouter `| Out-String` dans PowerShell pour voir la sortie (c'est une applicatio
 
 - **Version installée :** *Paramètres > Applications > Applications installées > CustomFancyZone > Désinstaller*.
   L'outil est fermé, son lancement automatique et son dossier sont supprimés, et le menu d'ancrage de Windows au
-  survol est recoché (l'Explorateur redémarre une seconde).
+    survol est remis tel qu'avant si l'outil l'avait coupé (l'Explorateur redémarre une seconde).
 - **Version portable :** icône > *Menu natif de Windows… (le réactiver…)*, décocher « Lancer avec Windows »,
   « Quitter », puis supprimer l'exe et `layouts.json`.
 

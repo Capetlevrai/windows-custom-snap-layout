@@ -85,8 +85,10 @@ internal static class Cli
                 bool changed = args[1].ToLowerInvariant() switch
                 {
                     "off" => NativeSnap.Disable(),
-                    "restore" or "on" => NativeSnap.Restore(),
-                    _ => throw new ArgumentException("--native off|restore"),
+                    // « restore » (désinstallation) ne remet que ce que l'outil a changé ; « on » force l'option.
+                    "restore" => NativeSnap.Restore(onlyIfSaved: true),
+                    "on" => NativeSnap.Restore(),
+                    _ => throw new ArgumentException("--native off|restore|on"),
                 };
                 Console.WriteLine(changed ? "Réglage appliqué (Explorateur redémarré)." : "Rien à changer.");
                 return 0;
@@ -121,7 +123,8 @@ internal static class Cli
                       --assist HWND DISPO ZONE [HWND…]  place une fenêtre puis lance l'assistance d'ancrage
                                                    (HWND… = seules fenêtres proposées, pour les tests)
                       --zoom HWND +|-|0|POURCENT   zoome une fenêtre (Ctrl + / Ctrl − / Ctrl 0)
-                      --native off|restore         désactive / rétablit le menu d'ancrage de Windows
+                      --native off|restore|on      désactive / rétablit (si l'outil l'a coupé) / force le menu
+                                                   d'ancrage de Windows
                       --demo [SECONDES] [DISPO ZONE]  affiche le menu au centre de l'écran
                       --quit                       ferme l'instance en cours
                     """);

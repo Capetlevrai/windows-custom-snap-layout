@@ -39,7 +39,7 @@ internal sealed class PlacementSession(Rectangle work, IEnumerable<Rectangle> pe
         if (final != target)
         {
             WindowPlacer.Place(window, final, activate);
-            Log.Write($"Taille minimale : {Native.Describe(window)} prend {final} au lieu de {target}");
+            Log.Write($"Taille minimale : {Native.DescribeForLog(window)} prend {final} au lieu de {target}");
 
             for (int i = 0; i < _placed.Count; i++)
             {

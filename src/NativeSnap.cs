@@ -34,10 +34,11 @@ internal static class NativeSnap
     }
 
     /// <summary>
-    /// Rétablit l'option telle qu'avant <see cref="Disable"/> ; sans état mémorisé, la recoche.
+    /// Rétablit l'option telle qu'avant <see cref="Disable"/> ; sans état mémorisé, la recoche, sauf avec
+    /// <paramref name="onlyIfSaved"/> (désinstallation) : l'outil n'y a alors jamais touché, on la laisse telle quelle.
     /// Faux s'il n'y avait rien à changer.
     /// </summary>
-    public static bool Restore()
+    public static bool Restore(bool onlyIfSaved = false)
     {
         int? saved;
         using (var own = Registry.CurrentUser.OpenSubKey(OwnKey, writable: true))
@@ -45,13 +46,21 @@ internal static class NativeSnap
             saved = own?.GetValue(SavedName) as int?;
             own?.DeleteValue(SavedName, false);
         }
-        int target = saved is int s && s >= 0 ? s : 1;
+        if (RestoreTarget(saved, onlyIfSaved) is not int target) return false;
         if ((ReadRaw() ?? 1) == target) return false;
         Write(target);
         Log.Write($"Menu natif de Windows rétabli ({(target != 0 ? "coché" : "décoché")}, Explorateur redémarré)");
         RestartExplorer();
         return true;
     }
+
+    /// <summary>Valeur à rétablir (null = ne rien toucher). saved : -1 = valeur absente avant Disable.</summary>
+    internal static int? RestoreTarget(int? saved, bool onlyIfSaved) => saved switch
+    {
+        null when onlyIfSaved => null,
+        >= 0 => saved,
+        _ => 1,
+    };
 
     public static void OpenSettings()
     {

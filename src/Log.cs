@@ -7,6 +7,9 @@ internal static class Log
 
     public static string? FilePath { get; set; }
 
+    /// <summary>Journal détaillé ("debugLog") : autorise notamment les titres de fenêtres.</summary>
+    public static bool Verbose { get; set; }
+
     public static void Write(string message)
     {
         if (FilePath is null) return;

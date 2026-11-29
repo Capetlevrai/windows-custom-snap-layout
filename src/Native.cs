@@ -193,14 +193,23 @@ internal static class Native
         return sb.ToString();
     }
 
-    public static string Describe(IntPtr hwnd)
+    public static string Describe(IntPtr hwnd) => Describe(hwnd, includeTitle: true);
+
+    /// <summary>
+    /// Pour le journal : le titre d'une fenêtre peut contenir des données personnelles (sujet d'un mail, nom d'un
+    /// document), il n'y est donc écrit qu'avec "debugLog".
+    /// </summary>
+    public static string DescribeForLog(IntPtr hwnd) => Describe(hwnd, includeTitle: Log.Verbose);
+
+    private static string Describe(IntPtr hwnd, bool includeTitle)
     {
-        var title = new StringBuilder(256);
-        GetWindowText(hwnd, title, title.Capacity);
         GetWindowThreadProcessId(hwnd, out var pid);
         string process;
         try { process = System.Diagnostics.Process.GetProcessById((int)pid).ProcessName; }
         catch { process = "?"; }
+        if (!includeTitle) return $"0x{hwnd.ToInt64():X} [{ClassOf(hwnd)}] ({process}.exe)";
+        var title = new StringBuilder(256);
+        GetWindowText(hwnd, title, title.Capacity);
         return $"0x{hwnd.ToInt64():X} [{ClassOf(hwnd)}] \"{title}\" ({process}.exe)";
     }
 }
