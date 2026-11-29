@@ -48,9 +48,9 @@ internal sealed class TrayApp : ApplicationContext
         _store.EnsureFile();
         var problems = _store.Load();
 
-        _nativeItem = new ToolStripMenuItem("Menu natif de Windows…", null, (_, _) => ToggleNative());
-        _startupItem = new ToolStripMenuItem("Lancer avec Windows", null, (_, _) => ToggleStartup());
-        _pauseItem = new ToolStripMenuItem("Pause", null, (_, _) => TogglePause());
+        _nativeItem = new ToolStripMenuItem(Strings.MenuNative, null, (_, _) => ToggleNative());
+        _startupItem = new ToolStripMenuItem(Strings.MenuStartWithWindows, null, (_, _) => ToggleStartup());
+        _pauseItem = new ToolStripMenuItem(Strings.MenuPause, null, (_, _) => TogglePause());
         _tray = new NotifyIcon
         {
             Icon = AppIcon.Create(),
@@ -374,15 +374,15 @@ internal sealed class TrayApp : ApplicationContext
         var menu = new ContextMenuStrip();
         menu.Items.Add(new ToolStripMenuItem(AppName) { Enabled = false });
         menu.Items.Add(new ToolStripSeparator());
-        menu.Items.Add("Modifier les dispositions…", null, (_, _) => OpenConfig());
-        menu.Items.Add("Ouvrir le dossier", null, (_, _) => Shell(Path.GetDirectoryName(_store.FilePath)!));
-        menu.Items.Add("Recharger", null, (_, _) => Reload());
+        menu.Items.Add(Strings.MenuEditLayouts, null, (_, _) => OpenConfig());
+        menu.Items.Add(Strings.MenuOpenFolder, null, (_, _) => Shell(Path.GetDirectoryName(_store.FilePath)!));
+        menu.Items.Add(Strings.MenuReload, null, (_, _) => Reload());
         menu.Items.Add(new ToolStripSeparator());
         menu.Items.Add(_nativeItem);
         menu.Items.Add(_startupItem);
         menu.Items.Add(_pauseItem);
         menu.Items.Add(new ToolStripSeparator());
-        menu.Items.Add("Quitter", null, (_, _) => ExitThread());
+        menu.Items.Add(Strings.MenuQuit, null, (_, _) => ExitThread());
         return menu;
     }
 
@@ -412,27 +412,21 @@ internal sealed class TrayApp : ApplicationContext
         foreach (var p in problems) Log.Write("layouts.json : " + p);
         var text = string.Join("\n", problems.Take(4));
         _balloonIsNativeWarning = false;
-        _tray.ShowBalloonTip(6000, "CustomFancyZone : problème dans layouts.json",
+        _tray.ShowBalloonTip(6000, Strings.ConfigProblemTitle,
             text.Length > 250 ? text[..250] + "…" : text, ToolTipIcon.Warning);
     }
 
     private void WarnNative()
     {
         _balloonIsNativeWarning = true;
-        _tray.ShowBalloonTip(10000, "CustomFancyZone : le menu de Windows est encore actif",
-            "Les deux menus vont se superposer. Clique ici pour désactiver celui de Windows.", ToolTipIcon.Info);
+        _tray.ShowBalloonTip(10000, Strings.NativeStillOnTitle, Strings.NativeStillOnText, ToolTipIcon.Info);
     }
 
     /// <summary>Désactive ou rétablit le menu de Windows, après confirmation (l'Explorateur redémarre).</summary>
     private void ToggleNative()
     {
         bool enabled = NativeSnap.IsEnabled();
-        string question = enabled
-            ? "Désactiver le menu d'ancrage de Windows (survol du bouton Agrandir) ?\n\n" +
-              "Sinon les deux menus se superposent. Pour appliquer le réglage, l'Explorateur Windows redémarre : " +
-              "la barre des tâches disparaît une seconde et les fenêtres de l'Explorateur de fichiers se ferment."
-            : "Réactiver le menu d'ancrage de Windows ?\n\n" +
-              "Il s'affichera en plus de celui de CustomFancyZone. L'Explorateur Windows redémarre pour l'appliquer.";
+        string question = enabled ? Strings.AskDisableNative : Strings.AskEnableNative;
         if (MessageBox.Show(question, AppName, MessageBoxButtons.OKCancel, MessageBoxIcon.Question) != DialogResult.OK)
             return;
         try
@@ -450,9 +444,7 @@ internal sealed class TrayApp : ApplicationContext
 
     private void RefreshMenu()
     {
-        _nativeItem.Text = NativeSnap.IsEnabled()
-            ? "Menu natif de Windows : actif (le désactiver…)"
-            : "Menu natif de Windows : désactivé (le réactiver…)";
+        _nativeItem.Text = NativeSnap.IsEnabled() ? Strings.MenuNativeOn : Strings.MenuNativeOff;
         _startupItem.Checked = IsStartupEnabled();
         _pauseItem.Checked = _paused;
     }

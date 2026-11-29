@@ -24,7 +24,7 @@ the built-in Snap Layouts menu, but with the layouts **you** want: 55/45, 60/40,
   scaling.
 - No driver, no service, no admin rights, 0 % CPU when idle.
 
-> The interface is currently in French.
+> The interface follows the Windows display language: French, or English for any other language.
 
 ## Install
 
@@ -137,7 +137,6 @@ Optional **`zoom`** gives a zoom level in % for the window placed in each zone (
 - Windows only re-reads its "snap layouts on hover" setting when Explorer starts, so turning it off or on
   restarts Explorer.
 - No snap groups, no keyboard navigation in Snap Assist.
-- The interface is in French.
 
 ## Troubleshooting
 

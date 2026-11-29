@@ -26,6 +26,8 @@ veux** : 55/45, 60/40, 74/26, ce que tu veux.
   à l'échelle différentes.
 - Aucun pilote, aucun service, aucun droit administrateur, 0 % de CPU au repos.
 
+> L'interface suit la langue d'affichage de Windows : en français, ou en anglais pour toute autre langue.
+
 ## Installation
 
 Windows 10 (1809+) ou Windows 11, 64 bits. Rien d'autre à installer : .NET est inclus.

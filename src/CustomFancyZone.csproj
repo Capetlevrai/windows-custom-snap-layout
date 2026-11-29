@@ -25,6 +25,8 @@
 
   <ItemGroup>
     <EmbeddedResource Include="layouts.default.json" LogicalName="layouts.default.json" />
+    <!-- WithCulture="false" : sinon « .en. » dans le nom en fait une ressource satellite, absente de l'exe. -->
+    <EmbeddedResource Include="layouts.default.en.json" LogicalName="layouts.default.en.json" WithCulture="false" />
   </ItemGroup>
 
 </Project>
