@@ -24,7 +24,7 @@ the built-in Snap Layouts menu, but with the layouts **you** want: 55/45, 60/40,
   scaling.
 - No driver, no service, no admin rights, 0 % CPU when idle.
 
-> The interface is currently in French.
+> The interface follows the Windows display language: French, or English for any other language.
 
 ## Install
 
@@ -66,14 +66,41 @@ click *More info > Run anyway*.
 | Zoom − · ↺ · + | Sends Ctrl − / Ctrl 0 / Ctrl + to the hovered window. The menu stays open so you can click several times. |
 | Click □ itself | Maximizes as usual and closes the menu. |
 
-Right-click the tray icon for: edit layouts, open folder, reload, the state of the Windows menu, start with
-Windows, pause and quit.
+Right-click the tray icon for: settings, open folder, reload, the state of the Windows menu, start with
+Windows, pause and quit. Double-clicking the icon opens the settings window.
 
 ## Customizing
 
 Everything lives in `layouts.json`, next to the executable (`%LOCALAPPDATA%\Programs\CustomFancyZone\` when
-installed; the tray icon menu opens it). Comments (`//`) are allowed. Errors are shown in a notification and the
+installed; the settings window's **Open layouts.json** button opens it). Comments (`//`) are allowed. Errors are shown in a notification and the
 previous configuration stays active. Delete the file to get the defaults back.
+
+### Settings window
+
+The settings window is optional; editing `layouts.json` by hand works exactly as before. Open it from
+the tray menu (**Settings…**) or with `CustomFancyZone.exe --settings`, which also works while the app is
+already running.
+
+- **Layouts**: add, duplicate, delete and reorder layouts; drag the dividers in the preview, or click one
+  and use the arrow keys (1 px, Shift = 1 %); split or delete zones; set a zone's zoom.
+- **Target display**: pick one of your monitors, or **Custom resolution** (width, height, taskbar), to see each
+  zone in pixels next to its percentage. **Column widths (px)** takes exact widths that add up to the work-area
+  width, e.g. `1280 / 2560 / 1280` on a 5120-wide display becomes 25 / 50 / 25 %. The file still stores
+  percentages, so a layout works on any monitor. Custom resolutions assume 100 % scaling.
+- **Show on screen**: draws the selected layout full size on the target display (the primary one by default),
+  with each zone's number and size in pixels, and follows your edits live. Clicks go through it; it hides when
+  the settings window is minimized or closed.
+- **Behavior**: menu delays, thumbnails, gap and the other options below.
+
+**Save** edits `layouts.json` in place: only the values you changed are rewritten, and your comments,
+formatting and any keys the window doesn't know about stay as they are. The previous file is kept as
+`layouts.json.bak`. If the file changes on disk while the window is open, the window reloads it. If you
+have unsaved changes at that moment, saving keeps both: your hand edits and the window's changes (if
+you added, removed, renamed or reordered layouts by hand, it asks before overwriting). A layout you edit in
+the window is written as `zones`, replacing its `grid`.
+
+[docs/configuration-mockup.html](docs/configuration-mockup.html) is the browser prototype this window was
+designed from. It doesn't read or write your configuration.
 
 ### Layouts
 
@@ -137,14 +164,13 @@ Optional **`zoom`** gives a zoom level in % for the window placed in each zone (
 - Windows only re-reads its "snap layouts on hover" setting when Explorer starts, so turning it off or on
   restarts Explorer.
 - No snap groups, no keyboard navigation in Snap Assist.
-- The interface is in French.
 
 ## Troubleshooting
 
 | Problem | Try |
 |---|---|
 | Nothing opens | Is the tray icon there, is the app paused? `CustomFancyZone.exe --hittest X Y` on the button should answer `hit 9`. |
-| Two menus on top of each other | The Windows menu is still enabled: tray icon > *Menu natif de Windows : actif (le désactiver…)*, or untick it in Settings (Quick start, step 2). |
+| Two menus on top of each other | The Windows menu is still enabled: tray icon > *Windows snap menu: on (turn it off…)*, or untick it in Settings (Quick start, step 2). |
 | A `layouts.json` change does nothing | A notification should explain why; otherwise run `--check`. |
 | Anything odd | Set `"debugLog": true` and read `CustomFancyZone.log`. |
 
@@ -155,6 +181,7 @@ Add `| Out-String` in PowerShell to see the output (it's a windowed app).
 
 | Command | Does |
 |---|---|
+| `--settings` | Opens the settings window (in the running instance if there is one). |
 | `--check` | Validates `layouts.json` and lists the layouts. |
 | `--hittest X Y` | What Windows finds under a screen point (physical pixels). |
 | `--place HWND LAYOUT ZONE` | Places a window without the menu (0-based indices). |
@@ -171,7 +198,7 @@ Add `| Out-String` in PowerShell to see the output (it's a windowed app).
 - **Installer version:** *Settings > Apps > Installed apps > CustomFancyZone > Uninstall*. The app is closed,
   its start-up entry and its folder are removed, and the Windows snap menu on hover is ticked again (Explorer
   restarts for a second).
-- **Portable version:** tray icon > *Menu natif de Windows… (le réactiver…)*, untick "start with Windows", quit,
+- **Portable version:** tray icon > *Windows snap menu: off (turn it back on…)*, untick "start with Windows", quit,
   then delete the exe and `layouts.json`.
 
 ## Building

@@ -25,8 +25,7 @@ internal sealed class FlyoutForm : Form
     private int _hoverButton = -1;
 
     private static readonly string[] ZoomLabels = ["−", "↺", "+"]; // ↺ = remettre à 100 % (le zoom réel est illisible)
-    private static readonly string[] ZoomHints =
-        ["Dézoomer la fenêtre (Ctrl −)", "Remettre la fenêtre à 100 % (Ctrl 0)", "Zoomer la fenêtre (Ctrl +)"];
+    private static readonly string[] ZoomHints = Strings.ZoomHints;
 
     /// <summary>Bouton de zoom cliqué : -1 dézoomer, 0 remettre à 100 %, +1 zoomer.</summary>
     public event Action<int>? ZoomRequested;
@@ -221,7 +220,7 @@ internal sealed class FlyoutForm : Form
         {
             const TextFormatFlags center = TextFormatFlags.HorizontalCenter | TextFormatFlags.VerticalCenter |
                                            TextFormatFlags.SingleLine | TextFormatFlags.NoPrefix;
-            TextRenderer.DrawText(g, "Zoom", _smallFont, _zoomLabel, _theme.SubText, _theme.Background, center);
+            TextRenderer.DrawText(g, Strings.ZoomTile, _smallFont, _zoomLabel, _theme.SubText, _theme.Background, center);
             for (int b = 0; b < 3; b++)
             {
                 bool hot = b == _hoverButton;
@@ -251,7 +250,7 @@ internal sealed class FlyoutForm : Form
             }
             else
             {
-                text = "Clique une zone pour y placer la fenêtre";
+                text = Strings.FlyoutHint;
                 color = _theme.SubText;
             }
             TextRenderer.DrawText(g, text, _font, _footer, color, _theme.Background,

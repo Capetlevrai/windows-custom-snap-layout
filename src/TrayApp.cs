@@ -12,6 +12,7 @@ internal sealed class TrayApp : ApplicationContext
     private const string AppName = "CustomFancyZone";
     private const string RunKey = @"Software\Microsoft\Windows\CurrentVersion\Run";
     public const string QuitEventName = @"Local\CustomFancyZone.Quit";
+    public const string SettingsEventName = @"Local\CustomFancyZone.Settings";
 
     private readonly ConfigStore _store;
     private readonly NotifyIcon _tray;
@@ -22,6 +23,8 @@ internal sealed class TrayApp : ApplicationContext
     private readonly System.Windows.Forms.Timer _reloadDebounce = new() { Interval = 300 };
     private readonly FileSystemWatcher _watcher;
     private readonly EventWaitHandle _quitEvent;
+    private readonly EventWaitHandle _settingsEvent;
+    private SettingsForm? _settings;
     private readonly uint _ownPid = (uint)Environment.ProcessId;
     private readonly ToolStripMenuItem _nativeItem;
     private readonly ToolStripMenuItem _startupItem;
@@ -42,15 +45,15 @@ internal sealed class TrayApp : ApplicationContext
     private Theme _theme = Theme.Current();
     private long _outsideSince = -1;
 
-    public TrayApp(string exeDir)
+    public TrayApp(string exeDir, bool openSettings = false)
     {
         _store = new ConfigStore(Path.Combine(exeDir, "layouts.json"));
         _store.EnsureFile();
         var problems = _store.Load();
 
-        _nativeItem = new ToolStripMenuItem("Menu natif de Windows…", null, (_, _) => ToggleNative());
-        _startupItem = new ToolStripMenuItem("Lancer avec Windows", null, (_, _) => ToggleStartup());
-        _pauseItem = new ToolStripMenuItem("Pause", null, (_, _) => TogglePause());
+        _nativeItem = new ToolStripMenuItem(Strings.MenuNative, null, (_, _) => ToggleNative());
+        _startupItem = new ToolStripMenuItem(Strings.MenuStartWithWindows, null, (_, _) => ToggleStartup());
+        _pauseItem = new ToolStripMenuItem(Strings.MenuPause, null, (_, _) => TogglePause());
         _tray = new NotifyIcon
         {
             Icon = AppIcon.Create(),
@@ -58,7 +61,7 @@ internal sealed class TrayApp : ApplicationContext
             Visible = true,
             ContextMenuStrip = BuildMenu(),
         };
-        _tray.DoubleClick += (_, _) => OpenConfig();
+        _tray.DoubleClick += (_, _) => OpenSettings();
         _tray.BalloonTipClicked += (_, _) =>
         {
             if (_balloonIsNativeWarning && NativeSnap.IsEnabled()) ToggleNative();
@@ -94,12 +97,18 @@ internal sealed class TrayApp : ApplicationContext
         ThreadPool.RegisterWaitForSingleObject(_quitEvent, (_, _) => _flyout.BeginInvoke(ExitThread),
             null, Timeout.Infinite, true);
 
+        // « CustomFancyZone --settings » lancé alors que l'outil tourne déjà : ouvre la fenêtre des paramètres.
+        _settingsEvent = new EventWaitHandle(false, EventResetMode.AutoReset, SettingsEventName);
+        ThreadPool.RegisterWaitForSingleObject(_settingsEvent, (_, _) => _flyout.BeginInvoke(OpenSettings),
+            null, Timeout.Infinite, false);
+
         _timer.Tick += (_, _) => OnTick();
         _timer.Start();
 
         Log.Write($"Démarrage : {_store.Layouts.Count} dispositions, config {_store.FilePath}");
         if (problems.Count > 0) Warn(problems);
         else if (NativeSnap.IsEnabled()) WarnNative();
+        if (openSettings) _flyout.BeginInvoke(OpenSettings);
     }
 
     // ---------------------------------------------------------------- Boucle de surveillance
@@ -374,19 +383,35 @@ internal sealed class TrayApp : ApplicationContext
         var menu = new ContextMenuStrip();
         menu.Items.Add(new ToolStripMenuItem(AppName) { Enabled = false });
         menu.Items.Add(new ToolStripSeparator());
-        menu.Items.Add("Modifier les dispositions…", null, (_, _) => OpenConfig());
-        menu.Items.Add("Ouvrir le dossier", null, (_, _) => Shell(Path.GetDirectoryName(_store.FilePath)!));
-        menu.Items.Add("Recharger", null, (_, _) => Reload());
+        menu.Items.Add(Strings.MenuSettings, null, (_, _) => OpenSettings());
+        menu.Items.Add(Strings.MenuOpenFolder, null, (_, _) => Shell(Path.GetDirectoryName(_store.FilePath)!));
+        menu.Items.Add(Strings.MenuReload, null, (_, _) => Reload());
         menu.Items.Add(new ToolStripSeparator());
         menu.Items.Add(_nativeItem);
         menu.Items.Add(_startupItem);
         menu.Items.Add(_pauseItem);
         menu.Items.Add(new ToolStripSeparator());
-        menu.Items.Add("Quitter", null, (_, _) => ExitThread());
+        menu.Items.Add(Strings.MenuQuit, null, (_, _) => ExitThread());
         return menu;
     }
 
-    private void OpenConfig() => Shell(_store.FilePath);
+    private void OpenSettings()
+    {
+        if (_settings is { IsDisposed: false })
+        {
+            if (_settings.WindowState == FormWindowState.Minimized) _settings.WindowState = FormWindowState.Normal;
+            _settings.Activate();
+            return;
+        }
+        _settings = new SettingsForm(_store, problems =>
+        {
+            Log.Write($"Configuration enregistrée depuis les paramètres : {_store.Layouts.Count} dispositions");
+            foreach (var p in problems) Log.Write("layouts.json : " + p);
+        });
+        _settings.FormClosed += (_, _) => _settings = null;
+        _settings.Show();
+        _settings.Activate();
+    }
 
     private static void Shell(string path)
     {
@@ -405,6 +430,7 @@ internal sealed class TrayApp : ApplicationContext
         var problems = _store.Load();
         Log.Write($"Configuration relue : {_store.Layouts.Count} dispositions");
         if (problems.Count > 0) Warn(problems);
+        _settings?.StoreReloaded();
     }
 
     private void Warn(List<string> problems)
@@ -412,27 +438,21 @@ internal sealed class TrayApp : ApplicationContext
         foreach (var p in problems) Log.Write("layouts.json : " + p);
         var text = string.Join("\n", problems.Take(4));
         _balloonIsNativeWarning = false;
-        _tray.ShowBalloonTip(6000, "CustomFancyZone : problème dans layouts.json",
+        _tray.ShowBalloonTip(6000, Strings.ConfigProblemTitle,
             text.Length > 250 ? text[..250] + "…" : text, ToolTipIcon.Warning);
     }
 
     private void WarnNative()
     {
         _balloonIsNativeWarning = true;
-        _tray.ShowBalloonTip(10000, "CustomFancyZone : le menu de Windows est encore actif",
-            "Les deux menus vont se superposer. Clique ici pour désactiver celui de Windows.", ToolTipIcon.Info);
+        _tray.ShowBalloonTip(10000, Strings.NativeStillOnTitle, Strings.NativeStillOnText, ToolTipIcon.Info);
     }
 
     /// <summary>Désactive ou rétablit le menu de Windows, après confirmation (l'Explorateur redémarre).</summary>
     private void ToggleNative()
     {
         bool enabled = NativeSnap.IsEnabled();
-        string question = enabled
-            ? "Désactiver le menu d'ancrage de Windows (survol du bouton Agrandir) ?\n\n" +
-              "Sinon les deux menus se superposent. Pour appliquer le réglage, l'Explorateur Windows redémarre : " +
-              "la barre des tâches disparaît une seconde et les fenêtres de l'Explorateur de fichiers se ferment."
-            : "Réactiver le menu d'ancrage de Windows ?\n\n" +
-              "Il s'affichera en plus de celui de CustomFancyZone. L'Explorateur Windows redémarre pour l'appliquer.";
+        string question = enabled ? Strings.AskDisableNative : Strings.AskEnableNative;
         if (MessageBox.Show(question, AppName, MessageBoxButtons.OKCancel, MessageBoxIcon.Question) != DialogResult.OK)
             return;
         try
@@ -450,9 +470,7 @@ internal sealed class TrayApp : ApplicationContext
 
     private void RefreshMenu()
     {
-        _nativeItem.Text = NativeSnap.IsEnabled()
-            ? "Menu natif de Windows : actif (le désactiver…)"
-            : "Menu natif de Windows : désactivé (le réactiver…)";
+        _nativeItem.Text = NativeSnap.IsEnabled() ? Strings.MenuNativeOn : Strings.MenuNativeOff;
         _startupItem.Checked = IsStartupEnabled();
         _pauseItem.Checked = _paused;
     }
@@ -488,6 +506,7 @@ internal sealed class TrayApp : ApplicationContext
         _watcher.Dispose();
         _tray.Visible = false;
         _tray.Dispose();
+        _settings?.CloseDiscarding();
         _assist.Close();
         _preview.Close();
         _flyout.Close();

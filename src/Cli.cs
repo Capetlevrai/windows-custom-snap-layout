@@ -20,11 +20,11 @@ internal static class Cli
                 if (EventWaitHandle.TryOpenExisting(TrayApp.QuitEventName, out var ev))
                 {
                     ev.Set();
-                    Console.WriteLine("Signal d'arrêt envoyé.");
+                    Console.WriteLine(Strings.CliQuitSent);
                 }
                 else
                 {
-                    Console.WriteLine("Aucune instance en cours.");
+                    Console.WriteLine(Strings.CliNoInstance);
                 }
                 return 0;
 
@@ -50,15 +50,15 @@ internal static class Cli
                 var child = Native.WindowFromPoint(pt);
                 var root = Native.GetAncestor(child, Native.GA_ROOT);
                 Console.WriteLine($"Point {pt}");
-                Console.WriteLine($"  sous le curseur : {Native.Describe(child)} -> hit {Native.HitTest(child, pt)}");
+                Console.WriteLine($"{Strings.CliUnderCursor}{Native.Describe(child)} -> hit {Native.HitTest(child, pt)}");
                 if (root != child)
-                    Console.WriteLine($"  fenêtre racine  : {Native.Describe(root)} -> hit {Native.HitTest(root, pt)}");
+                    Console.WriteLine($"{Strings.CliRootWindow}{Native.Describe(root)} -> hit {Native.HitTest(root, pt)}");
                 Console.WriteLine($"  (HTMAXBUTTON = {Native.HTMAXBUTTON})");
                 store.EnsureFile();
                 store.Load();
                 if (TrayApp.CustomButtonRect(root, store.Config) is Rectangle custom)
-                    Console.WriteLine($"  bouton Agrandir dessiné par l'appli (customButtons) : {custom} -> " +
-                                      (custom.Contains(pt.X, pt.Y) ? "SOUS LE POINT" : "ailleurs"));
+                    Console.WriteLine($"{Strings.CliCustomButton}{custom} -> " +
+                                      (custom.Contains(pt.X, pt.Y) ? Strings.CliUnderPoint : Strings.CliElsewhere));
                 return 0;
             }
 
@@ -75,7 +75,7 @@ internal static class Cli
                 var gap = (int)Math.Round(store.Config.ZoneGap * Native.ScaleOf(hmon));
                 var rect = WindowPlacer.ZoneRect(zone, Native.WorkArea(hmon), gap);
                 bool ok = WindowPlacer.Place(hwnd, rect);
-                Console.WriteLine($"{(ok ? "OK" : "ÉCHEC")} : {Native.Describe(hwnd)} -> « {layout.Name} » {rect}");
+                Console.WriteLine(Strings.CliPlaced(ok, Native.Describe(hwnd), layout.Name, rect.ToString()));
                 return ok ? 0 : 1;
             }
 
@@ -88,7 +88,7 @@ internal static class Cli
                     "restore" or "on" => NativeSnap.Restore(),
                     _ => throw new ArgumentException("--native off|restore"),
                 };
-                Console.WriteLine(changed ? "Réglage appliqué (Explorateur redémarré)." : "Rien à changer.");
+                Console.WriteLine(changed ? Strings.CliNativeChanged : Strings.CliNothingToChange);
                 return 0;
             }
 
@@ -102,7 +102,7 @@ internal static class Cli
                     "0" => Zoom.Step(hwnd, 0),
                     var pct => Zoom.Set(hwnd, int.Parse(pct, CultureInfo.InvariantCulture)),
                 };
-                Console.WriteLine(ok ? "OK" : "Focus impossible : rien n'a été envoyé.");
+                Console.WriteLine(ok ? "OK" : Strings.CliNoFocus);
                 return ok ? 0 : 1;
             }
 
@@ -113,18 +113,7 @@ internal static class Cli
                 return Demo(store, args);
 
             default:
-                Console.WriteLine("""
-                    CustomFancyZone : sans argument, lance l'outil dans la zone de notification.
-                      --check                      valide layouts.json et liste les dispositions
-                      --hittest X Y                ce que Windows trouve sous un point (pixels physiques)
-                      --place HWND DISPO ZONE      place une fenêtre (HWND en 0x… ou décimal)
-                      --assist HWND DISPO ZONE [HWND…]  place une fenêtre puis lance l'assistance d'ancrage
-                                                   (HWND… = seules fenêtres proposées, pour les tests)
-                      --zoom HWND +|-|0|POURCENT   zoome une fenêtre (Ctrl + / Ctrl − / Ctrl 0)
-                      --native off|restore         désactive / rétablit le menu d'ancrage de Windows
-                      --demo [SECONDES] [DISPO ZONE]  affiche le menu au centre de l'écran
-                      --quit                       ferme l'instance en cours
-                    """);
+                Console.WriteLine(Strings.CliHelp);
                 return args[0] is "--help" or "-h" or "/?" ? 0 : 2;
         }
     }
@@ -157,12 +146,12 @@ internal static class Cli
         assist.Start(session, zooms, hwnd, Theme.Current(), scale, only.Count > 0 ? only.Contains : null);
         if (!assist.Visible)
         {
-            Console.WriteLine("Aucune fenêtre à proposer.");
+            Console.WriteLine(Strings.CliNoWindowToOffer);
             return 0;
         }
         void Report()
         {
-            Console.WriteLine($"Assistance 0x{assist.Handle.ToInt64():X} à {assist.Bounds}");
+            Console.WriteLine(Strings.CliAssistAt($"0x{assist.Handle.ToInt64():X}", assist.Bounds.ToString()));
             foreach (var (window, bounds) in assist.Cells) Console.WriteLine($"  {bounds} : {Native.Describe(window)}");
         }
         Report();
@@ -173,7 +162,7 @@ internal static class Cli
         };
         assist.LocationChanged += (_, _) => { if (assist.Visible) Report(); };
         Application.Run();
-        Console.WriteLine("Assistance terminée.");
+        Console.WriteLine(Strings.CliAssistDone);
         return 0;
     }
 
@@ -195,7 +184,7 @@ internal static class Cli
             work.Top + (work.Height - size.Height) / 2, size.Width, size.Height));
         if (args.Length > 3)
             flyout.SetHover(int.Parse(args[2], CultureInfo.InvariantCulture), int.Parse(args[3], CultureInfo.InvariantCulture));
-        flyout.ZoneChosen += (l, z) => Console.WriteLine($"Choisi : « {store.Layouts[l].Name} » zone {z + 1}");
+        flyout.ZoneChosen += (l, z) => Console.WriteLine(Strings.CliChosen(store.Layouts[l].Name, z + 1));
 
         using var timer = new System.Windows.Forms.Timer { Interval = Math.Max(1, seconds) * 1000 };
         timer.Tick += (_, _) => Application.ExitThread();

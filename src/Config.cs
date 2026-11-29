@@ -1,5 +1,8 @@
 using System.Text;
+using System.Text.Encodings.Web;
 using System.Text.Json;
+using System.Text.Json.Serialization;
+using System.Text.RegularExpressions;
 
 namespace CustomFancyZone;
 
@@ -73,10 +76,79 @@ internal sealed class ConfigStore(string filePath)
 
     public static string DefaultJson()
     {
-        using var stream = typeof(ConfigStore).Assembly.GetManifestResourceStream("layouts.default.json")
-            ?? throw new InvalidOperationException("Ressource layouts.default.json absente.");
+        // Le fichier par défaut (noms des dispositions et commentaires) suit la langue de Windows.
+        var resource = Strings.French ? "layouts.default.json" : "layouts.default.en.json";
+        using var stream = typeof(ConfigStore).Assembly.GetManifestResourceStream(resource)
+            ?? throw new InvalidOperationException($"Ressource {resource} absente.");
         using var reader = new StreamReader(stream);
         return reader.ReadToEnd();
+    }
+
+    private static readonly JsonSerializerOptions WriteOptions = new()
+    {
+        WriteIndented = true,
+        PropertyNamingPolicy = JsonNamingPolicy.CamelCase,
+        DefaultIgnoreCondition = JsonIgnoreCondition.WhenWritingNull,
+        Encoder = JavaScriptEncoder.UnsafeRelaxedJsonEscaping,
+    };
+
+    public string BackupPath => FilePath + ".bak";
+
+    /// <summary>
+    /// Relit le fichier tel qu'il est sur le disque (null + message s'il est illisible), sans rien appliquer.
+    /// <paramref name="text"/> reçoit le texte exact du fichier, base des modifications sur place.
+    /// </summary>
+    public AppConfig? ReadFile(out string? text, out string? error)
+    {
+        error = null;
+        text = null;
+        try
+        {
+            for (int attempt = 0; ; attempt++)
+            {
+                // Même tolérance que Load() : l'éditeur peut tenir le fichier un court instant pendant l'écriture.
+                try { text = File.ReadAllText(FilePath); break; }
+                catch (IOException) when (attempt < 4) { Thread.Sleep(60); }
+            }
+            var cfg = JsonSerializer.Deserialize<AppConfig>(text, JsonOptions);
+            if (cfg is null) error = Strings.EmptyFile;
+            return cfg;
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or JsonException)
+        {
+            error = ex.Message;
+            return null;
+        }
+    }
+
+    /// <summary>Vérifie qu'un texte se relit comme layouts.json (même lecture que l'application).</summary>
+    public static AppConfig? TryRead(string text)
+    {
+        try { return JsonSerializer.Deserialize<AppConfig>(text, JsonOptions); }
+        catch (JsonException) { return null; }
+    }
+
+    /// <summary>JSON complet, utilisé seulement quand le fichier d'origine est illisible : indenté, une zone par ligne.</summary>
+    public static string Serialize(AppConfig config)
+    {
+        var json = JsonSerializer.Serialize(config, WriteOptions);
+        // Tableaux de nombres (zones, zoom) sur une seule ligne : [0, 0, 50, 100].
+        json = Regex.Replace(json, @"\[(?:\s*(?:-?\d+(?:\.\d+)?(?:[eE][-+]?\d+)?|null)\s*,?)+\s*\]",
+            m => Regex.Replace(m.Value, @"\s+", " ").Replace("[ ", "[").Replace(" ]", "]"));
+        return Strings.SavedFileHeader + "\n" + json.ReplaceLineEndings("\n") + "\n";
+    }
+
+    /// <summary>
+    /// Écrit le nouveau texte du fichier (l'ancien est d'abord copié dans layouts.json.bak), puis le recharge.
+    /// Renvoie les problèmes trouvés à la relecture.
+    /// </summary>
+    public List<string> Save(string json)
+    {
+        if (File.Exists(FilePath)) File.Copy(FilePath, BackupPath, overwrite: true);
+        var temp = FilePath + ".tmp";
+        File.WriteAllText(temp, json, new UTF8Encoding(false));
+        File.Move(temp, FilePath, overwrite: true);
+        return Load();
     }
 
     public void EnsureFile()
@@ -97,14 +169,14 @@ internal sealed class ConfigStore(string filePath)
         {
             try { text = File.ReadAllText(FilePath); }
             catch (IOException) when (attempt < 4) { Thread.Sleep(60); }
-            catch (Exception ex) { problems.Add($"Lecture impossible : {ex.Message}"); break; }
+            catch (Exception ex) { problems.Add(Strings.CannotRead(ex.Message)); break; }
         }
 
         if (text is null || !TryApply(text, problems))
         {
             if (Layouts.Count == 0)
             {
-                problems.Add("Dispositions par défaut utilisées.");
+                problems.Add(Strings.DefaultsUsed);
                 TryApply(DefaultJson(), []);
             }
         }
@@ -120,12 +192,12 @@ internal sealed class ConfigStore(string filePath)
         }
         catch (JsonException ex)
         {
-            problems.Add($"JSON invalide : {ex.Message}");
+            problems.Add(Strings.InvalidJson(ex.Message));
             return false;
         }
         if (cfg is null)
         {
-            problems.Add("Fichier vide.");
+            problems.Add(Strings.EmptyFile);
             return false;
         }
 
@@ -137,7 +209,7 @@ internal sealed class ConfigStore(string filePath)
         }
         if (layouts.Count == 0)
         {
-            problems.Add("Aucune disposition valide.");
+            problems.Add(Strings.NoValidLayout);
             return false;
         }
 
@@ -148,7 +220,7 @@ internal sealed class ConfigStore(string filePath)
 
     public static SnapLayout? Parse(LayoutDef def, int index, List<string> problems)
     {
-        var name = string.IsNullOrWhiteSpace(def.Name) ? $"Disposition {index + 1}" : def.Name.Trim();
+        var name = string.IsNullOrWhiteSpace(def.Name) ? Strings.DefaultLayoutName(index + 1) : def.Name.Trim();
         var zones = new List<RectangleF>();
 
         if (def.Grid is { Length: > 0 } grid)
@@ -156,7 +228,7 @@ internal sealed class ConfigStore(string filePath)
             int rows = grid.Length, cols = grid[0].Length;
             if (cols == 0 || grid.Any(r => r is null || r.Length != cols))
             {
-                problems.Add($"« {name} » : toutes les lignes de \"grid\" doivent avoir la même longueur.");
+                problems.Add(Strings.GridRowsLength(name));
                 return null;
             }
 
@@ -181,7 +253,7 @@ internal sealed class ConfigStore(string filePath)
             {
                 var b = boxes[ch];
                 if ((b.R - b.L + 1) * (b.B - b.T + 1) != b.Count)
-                    problems.Add($"« {name} » : la zone '{ch}' n'est pas un rectangle, son contour englobant est utilisé.");
+                    problems.Add(Strings.ZoneNotRectangle(name, ch));
                 zones.Add(RectangleF.FromLTRB(
                     (float)b.L / cols, (float)b.T / rows, (float)(b.R + 1) / cols, (float)(b.B + 1) / rows));
             }
@@ -192,14 +264,14 @@ internal sealed class ConfigStore(string filePath)
             {
                 if (z is not { Length: 4 })
                 {
-                    problems.Add($"« {name} » : chaque zone doit être [x, y, largeur, hauteur] en %.");
+                    problems.Add(Strings.ZoneFormat(name));
                     continue;
                 }
                 double x = Math.Clamp(z[0], 0, 100), y = Math.Clamp(z[1], 0, 100);
                 double w = Math.Clamp(z[2], 0, 100 - x), h = Math.Clamp(z[3], 0, 100 - y);
                 if (w < 1 || h < 1)
                 {
-                    problems.Add($"« {name} » : zone trop petite ou hors de l'écran ignorée.");
+                    problems.Add(Strings.ZoneTooSmall(name));
                     continue;
                 }
                 zones.Add(new RectangleF((float)(x / 100), (float)(y / 100), (float)(w / 100), (float)(h / 100)));
@@ -207,7 +279,7 @@ internal sealed class ConfigStore(string filePath)
         }
         else
         {
-            problems.Add($"« {name} » : il faut \"grid\" ou \"zones\".");
+            problems.Add(Strings.GridOrZones(name));
         }
 
         if (zones.Count == 0) return null;
@@ -216,13 +288,13 @@ internal sealed class ConfigStore(string filePath)
         if (def.Zoom is { Length: > 0 })
         {
             if (def.Zoom.Length != zones.Count)
-                problems.Add($"« {name} » : \"zoom\" a {def.Zoom.Length} valeurs pour {zones.Count} zones.");
+                problems.Add(Strings.ZoomCount(name, def.Zoom.Length, zones.Count));
             for (int i = 0; i < Math.Min(def.Zoom.Length, zones.Count); i++)
             {
                 if (def.Zoom[i] is not int z) continue;
                 if (z is < 25 or > 500)
                 {
-                    problems.Add($"« {name} » : zoom {z} % hors limites (25 à 500), ignoré.");
+                    problems.Add(Strings.ZoomOutOfRange(name, z));
                     continue;
                 }
                 zoom[i] = z;
