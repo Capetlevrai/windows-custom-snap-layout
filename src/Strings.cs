@@ -87,12 +87,15 @@ internal static class Strings
         "  bouton Agrandir dessiné par l'appli (customButtons) : ");
     public static string CliUnderPoint => T("UNDER THE POINT", "SOUS LE POINT");
     public static string CliElsewhere => T("elsewhere", "ailleurs");
-    public static string CliFailed => T("FAILED", "ÉCHEC");
+    public static string CliPlaced(bool ok, string window, string layout, string rect) => T(
+        $"{(ok ? "OK" : "FAILED")}: {window} -> \"{layout}\" {rect}",
+        $"{(ok ? "OK" : "ÉCHEC")} : {window} -> « {layout} » {rect}");
     public static string CliNativeChanged => T("Setting applied (Explorer restarted).", "Réglage appliqué (Explorateur redémarré).");
     public static string CliNothingToChange => T("Nothing to change.", "Rien à changer.");
     public static string CliNoFocus => T("Can't focus the window: nothing was sent.", "Focus impossible : rien n'a été envoyé.");
     public static string CliNoWindowToOffer => T("No window to offer.", "Aucune fenêtre à proposer.");
-    public static string CliAssistAt => T("Snap Assist", "Assistance");
+    public static string CliAssistAt(string handle, string bounds) => T(
+        $"Snap Assist {handle} at {bounds}", $"Assistance {handle} à {bounds}");
     public static string CliAssistDone => T("Snap Assist finished.", "Assistance terminée.");
     public static string CliChosen(string layout, int zone) => T(
         $"Chosen: \"{layout}\" zone {zone}", $"Choisi : « {layout} » zone {zone}");

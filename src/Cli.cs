@@ -75,7 +75,7 @@ internal static class Cli
                 var gap = (int)Math.Round(store.Config.ZoneGap * Native.ScaleOf(hmon));
                 var rect = WindowPlacer.ZoneRect(zone, Native.WorkArea(hmon), gap);
                 bool ok = WindowPlacer.Place(hwnd, rect);
-                Console.WriteLine($"{(ok ? "OK" : Strings.CliFailed)}: {Native.Describe(hwnd)} -> \"{layout.Name}\" {rect}");
+                Console.WriteLine(Strings.CliPlaced(ok, Native.Describe(hwnd), layout.Name, rect.ToString()));
                 return ok ? 0 : 1;
             }
 
@@ -151,7 +151,7 @@ internal static class Cli
         }
         void Report()
         {
-            Console.WriteLine($"{Strings.CliAssistAt} 0x{assist.Handle.ToInt64():X} @ {assist.Bounds}");
+            Console.WriteLine(Strings.CliAssistAt($"0x{assist.Handle.ToInt64():X}", assist.Bounds.ToString()));
             foreach (var (window, bounds) in assist.Cells) Console.WriteLine($"  {bounds} : {Native.Describe(window)}");
         }
         Report();
