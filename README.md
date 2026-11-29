@@ -66,13 +66,13 @@ click *More info > Run anyway*.
 | Zoom − · ↺ · + | Sends Ctrl − / Ctrl 0 / Ctrl + to the hovered window. The menu stays open so you can click several times. |
 | Click □ itself | Maximizes as usual and closes the menu. |
 
-Right-click the tray icon for: edit layouts, settings, open folder, reload, the state of the Windows menu,
-start with Windows, pause and quit. Double-clicking the icon still opens `layouts.json`.
+Right-click the tray icon for: settings, open folder, reload, the state of the Windows menu, start with
+Windows, pause and quit. Double-clicking the icon opens the settings window.
 
 ## Customizing
 
 Everything lives in `layouts.json`, next to the executable (`%LOCALAPPDATA%\Programs\CustomFancyZone\` when
-installed; the tray icon menu opens it). Comments (`//`) are allowed. Errors are shown in a notification and the
+installed; the settings window's **Open layouts.json** button opens it). Comments (`//`) are allowed. Errors are shown in a notification and the
 previous configuration stays active. Delete the file to get the defaults back.
 
 ### Settings window

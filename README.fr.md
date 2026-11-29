@@ -70,13 +70,13 @@ clique *Informations complémentaires > Exécuter quand même*.
 | Zoom − · ↺ · + | Envoie Ctrl − / Ctrl 0 / Ctrl + à la fenêtre survolée. Le menu reste ouvert pour enchaîner les crans. |
 | Clic sur □ lui-même | Agrandit normalement et ferme le menu. |
 
-Clic droit sur l'icône : modifier les dispositions, paramètres, ouvrir le dossier, recharger, état du menu
-de Windows, lancer avec Windows, pause et quitter. Un double-clic sur l'icône ouvre toujours `layouts.json`.
+Clic droit sur l'icône : paramètres, ouvrir le dossier, recharger, état du menu de Windows, lancer avec
+Windows, pause et quitter. Un double-clic sur l'icône ouvre la fenêtre des paramètres.
 
 ## Personnaliser
 
 Tout se trouve dans `layouts.json`, à côté de l'exe (`%LOCALAPPDATA%\Programs\CustomFancyZone\` avec
-l'installeur ; le menu de l'icône l'ouvre directement). Les commentaires `//` sont acceptés. En cas d'erreur, une
+l'installeur ; le bouton **Ouvrir layouts.json** des paramètres l'ouvre directement). Les commentaires `//` sont acceptés. En cas d'erreur, une
 notification l'explique et la configuration précédente reste active. Supprime le fichier pour retrouver les
 réglages d'origine.
 

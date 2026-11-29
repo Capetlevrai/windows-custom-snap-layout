@@ -13,7 +13,6 @@ internal static class Strings
     private static string T(string en, string fr) => French ? fr : en;
 
     // Zone de notification.
-    public static string MenuEditLayouts => T("Edit layouts…", "Modifier les dispositions…");
     public static string MenuOpenFolder => T("Open folder", "Ouvrir le dossier");
     public static string MenuReload => T("Reload", "Recharger");
     public static string MenuStartWithWindows => T("Start with Windows", "Lancer avec Windows");

@@ -61,7 +61,7 @@ internal sealed class TrayApp : ApplicationContext
             Visible = true,
             ContextMenuStrip = BuildMenu(),
         };
-        _tray.DoubleClick += (_, _) => OpenConfig();
+        _tray.DoubleClick += (_, _) => OpenSettings();
         _tray.BalloonTipClicked += (_, _) =>
         {
             if (_balloonIsNativeWarning && NativeSnap.IsEnabled()) ToggleNative();
@@ -383,7 +383,6 @@ internal sealed class TrayApp : ApplicationContext
         var menu = new ContextMenuStrip();
         menu.Items.Add(new ToolStripMenuItem(AppName) { Enabled = false });
         menu.Items.Add(new ToolStripSeparator());
-        menu.Items.Add(Strings.MenuEditLayouts, null, (_, _) => OpenConfig());
         menu.Items.Add(Strings.MenuSettings, null, (_, _) => OpenSettings());
         menu.Items.Add(Strings.MenuOpenFolder, null, (_, _) => Shell(Path.GetDirectoryName(_store.FilePath)!));
         menu.Items.Add(Strings.MenuReload, null, (_, _) => Reload());
@@ -395,8 +394,6 @@ internal sealed class TrayApp : ApplicationContext
         menu.Items.Add(Strings.MenuQuit, null, (_, _) => ExitThread());
         return menu;
     }
-
-    private void OpenConfig() => Shell(_store.FilePath);
 
     private void OpenSettings()
     {
