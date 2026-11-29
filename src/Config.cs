@@ -104,7 +104,12 @@ internal sealed class ConfigStore(string filePath)
         text = null;
         try
         {
-            text = File.ReadAllText(FilePath);
+            for (int attempt = 0; ; attempt++)
+            {
+                // Même tolérance que Load() : l'éditeur peut tenir le fichier un court instant pendant l'écriture.
+                try { text = File.ReadAllText(FilePath); break; }
+                catch (IOException) when (attempt < 4) { Thread.Sleep(60); }
+            }
             var cfg = JsonSerializer.Deserialize<AppConfig>(text, JsonOptions);
             if (cfg is null) error = Strings.EmptyFile;
             return cfg;

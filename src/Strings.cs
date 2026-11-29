@@ -181,6 +181,9 @@ internal static class Strings
     public static string AskOverwrite => T(
         "layouts.json was changed outside this window after it was opened. Overwrite those changes?",
         "layouts.json a été modifié en dehors de cette fenêtre depuis son ouverture. Écraser ces modifications ?");
+    public static string AskReplaceUnreadable(string error) => T(
+        $"layouts.json can't be read ({error}). Saving will replace the whole file with the settings shown here, and its comments and anything you wrote by hand will be lost (the current file goes to layouts.json.bak). Replace it?",
+        $"layouts.json est illisible ({error}). Enregistrer remplacera tout le fichier par les réglages affichés ici : ses commentaires et ce que tu as écrit à la main seront perdus (le fichier actuel part dans layouts.json.bak). Le remplacer ?");
     public static string SaveFailed(string message) => T($"Couldn't save: {message}", $"Enregistrement impossible : {message}");
     public static string NeedOneLayout => T("Keep at least one valid layout.", "Garde au moins une disposition valide.");
     public static string SavedFileHeader => T(

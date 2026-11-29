@@ -79,16 +79,19 @@ internal static class JsonFileEditor
                 // Ordre changé, ajouts, suppressions : on recompose le tableau à partir des morceaux d'origine
                 // (chaque disposition garde les commentaires écrits au-dessus d'elle).
                 var leads = new string[elements.Count];
+                var beforeComma = new string[elements.Count];
                 var tails = new string[elements.Count];
                 int cursor = arrayOpen + 1;
                 for (int i = 0; i < elements.Count; i++)
                 {
                     leads[i] = Slice(bytes, cursor, elements[i].Start);
-                    tails[i] = "";
+                    beforeComma[i] = tails[i] = "";
                     int comma = FindComma(bytes, elements[i].End, arrayClose);
                     cursor = comma >= 0 ? comma + 1 : elements[i].End;
                     if (comma < 0) continue;
-                    // Un commentaire « // … » sur la même ligne, après la virgule, appartient à cet élément.
+                    // Ce qui est écrit entre « } » et la virgule, puis un commentaire « // … » sur la même ligne
+                    // après la virgule, appartiennent à cet élément.
+                    beforeComma[i] = Slice(bytes, elements[i].End, comma);
                     int j = cursor;
                     while (j < arrayClose && bytes[j] is (byte)' ' or (byte)'\t') j++;
                     if (j + 1 < arrayClose && bytes[j] == (byte)'/' && bytes[j + 1] == (byte)'/')
@@ -108,6 +111,7 @@ internal static class JsonFileEditor
                     {
                         body.Append(leads[s]);
                         body.Append(Patch(bytes, elements[s].Start, elements[s].End, ElementEdits(bytes, elements[s], l)));
+                        body.Append(beforeComma[s]);
                         tail = tails[s];
                     }
                     else
@@ -213,15 +217,43 @@ internal static class JsonFileEditor
             else Remove("zoom");
         }
 
-        // Clés supprimées, par suites contiguës, avec la virgule qui les sépare de leurs voisines.
+        // Clés supprimées, par suites contiguës, avec une virgule. Les commentaires autour (au-dessus de la clé
+        // suivante, après la valeur précédente) restent en place.
+        int objectEnd = e.End - 1;
         for (int i = 0; i < props.Count; i++)
         {
             if (!removed.Contains(props[i])) continue;
             int last = i;
             while (last + 1 < props.Count && removed.Contains(props[last + 1])) last++;
-            if (last + 1 < props.Count) edits.Add(new Edit(props[i].KeyStart, props[last + 1].KeyStart, ""));
-            else if (i > 0) edits.Add(new Edit(props[i - 1].ValueEnd, props[last].ValueEnd, ""));
-            else edits.Add(new Edit(props[i].KeyStart, props[last].ValueEnd, ""));
+            int start = LineStartIfBlank(bytes, props[i].KeyStart);
+            int comma = FindComma(bytes, props[last].ValueEnd, last + 1 < props.Count ? props[last + 1].KeyStart : objectEnd);
+            if (comma >= 0)
+            {
+                int end = comma + 1;
+                while (end < objectEnd && bytes[end] is (byte)' ' or (byte)'\t') end++;
+                if (start < props[i].KeyStart && end < objectEnd && bytes[end] is (byte)'\r' or (byte)'\n')
+                    end += bytes[end] == (byte)'\r' && end + 1 < objectEnd && bytes[end + 1] == (byte)'\n' ? 2 : 1;
+                else start = props[i].KeyStart;
+                edits.Add(new Edit(start, end, ""));
+            }
+            else
+            {
+                // Dernières clés, sans virgule après : on retire celle qui précède.
+                int before = i > 0 ? FindComma(bytes, props[i - 1].ValueEnd, props[i].KeyStart) : -1;
+                if (before >= 0) edits.Add(new Edit(before, before + 1, ""));
+                int floor = before >= 0 ? before + 1 : e.Start + 1;
+                if (start < props[i].KeyStart)
+                {
+                    // Clé seule sur sa ligne : la ligne entière disparaît.
+                    if (start > floor && bytes[start - 1] == (byte)'\n') start--;
+                    if (start > floor && bytes[start - 1] == (byte)'\r') start--;
+                }
+                else
+                {
+                    while (start > floor && bytes[start - 1] is (byte)' ' or (byte)'\t') start--;
+                }
+                edits.Add(new Edit(start, props[last].ValueEnd, ""));
+            }
             i = last;
         }
 
@@ -282,6 +314,14 @@ internal static class JsonFileEditor
             return -1;
         }
         return -1;
+    }
+
+    /// <summary>Début de la ligne de <paramref name="at"/> s'il n'y a que des espaces avant, sinon <paramref name="at"/>.</summary>
+    private static int LineStartIfBlank(byte[] b, int at)
+    {
+        int start = at;
+        while (start > 0 && b[start - 1] is (byte)' ' or (byte)'\t') start--;
+        return start == 0 || b[start - 1] == (byte)'\n' ? start : at;
     }
 
     /// <summary>Espaces en début de la ligne qui contient <paramref name="at"/>.</summary>

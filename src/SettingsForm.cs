@@ -816,12 +816,23 @@ internal sealed class SettingsForm : Form
             return false;
         }
         string? baseText = _baseText;
-        if (WriteTime() != _loadedWriteTime)
+        if (baseText is null)
+        {
+            // Fichier illisible à l'ouverture : s'il se relit maintenant avec les mêmes dispositions, on le modifie
+            // sur place ; sinon tout réécrire effacerait ce qui est écrit à la main, donc on demande d'abord.
+            var now = _store.ReadFile(out var nowText, out var error);
+            if (now is not null && nowText is not null && SameLayoutList(_base, now))
+                baseText = nowText;
+            else if (MessageBox.Show(this, Strings.AskReplaceUnreadable(error ?? "?"), Strings.SettingsTitle,
+                         MessageBoxButtons.YesNo, MessageBoxIcon.Warning, MessageBoxDefaultButton.Button2) != DialogResult.Yes)
+                return false;
+        }
+        else if (WriteTime() != _loadedWriteTime)
         {
             // Modifié à la main depuis l'ouverture : si la liste des dispositions n'a pas bougé, nos changements
             // s'appliquent sur le fichier actuel et ceux faits à la main sont gardés.
             var now = _store.ReadFile(out var nowText, out _);
-            if (baseText is not null && now is not null && nowText is not null && SameLayoutList(_base, now))
+            if (now is not null && nowText is not null && SameLayoutList(_base, now))
                 baseText = nowText;
             else if (MessageBox.Show(this, Strings.AskOverwrite, Strings.SettingsTitle, MessageBoxButtons.YesNo, MessageBoxIcon.Warning) != DialogResult.Yes)
                 return false;
