@@ -64,6 +64,12 @@ Name: "desktopicon"; Description: "{cm:TaskDesktopIcon}"; GroupDescription: "{cm
 Source: "{#SourceExe}"; DestDir: "{app}"; Flags: ignoreversion
 Source: "..\README.md"; DestDir: "{app}"; Flags: ignoreversion
 
+[InstallDelete]
+; Le nom du raccourci dépend de la langue : on retire celui d'une installation précédente dans l'autre langue
+; (la section [Icons] recrée ensuite celui de la langue en cours).
+Type: files; Name: "{userprograms}\CustomFancyZone - Modifier les dispositions.lnk"
+Type: files; Name: "{userprograms}\CustomFancyZone - Edit layouts.lnk"
+
 [Icons]
 Name: "{userprograms}\CustomFancyZone"; Filename: "{app}\CustomFancyZone.exe"
 Name: "{userprograms}\{cm:EditLayoutsShortcut}"; Filename: "{app}\layouts.json"
