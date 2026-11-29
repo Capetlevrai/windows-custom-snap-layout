@@ -362,6 +362,7 @@ internal sealed class SettingsForm : Form
         FormClosed += (_, _) =>
         {
             Microsoft.Win32.SystemEvents.DisplaySettingsChanged -= DisplaysChanged;
+            Microsoft.Win32.SystemEvents.UserPreferenceChanged -= PreferenceChanged;
             _overlay?.Dispose();
             _overlay = null;
         };
@@ -520,7 +521,14 @@ internal sealed class SettingsForm : Form
         base.OnShown(e);
         FillTargets(Screen.PrimaryScreen?.DeviceName);
         Microsoft.Win32.SystemEvents.DisplaySettingsChanged += DisplaysChanged;
+        Microsoft.Win32.SystemEvents.UserPreferenceChanged += PreferenceChanged;
         _preview.Focus();
+    }
+
+    /// <summary>Barre des tâches déplacée, redimensionnée ou masquée : la zone de travail change sans WM_DISPLAYCHANGE.</summary>
+    private void PreferenceChanged(object? sender, Microsoft.Win32.UserPreferenceChangedEventArgs e)
+    {
+        if (e.Category == Microsoft.Win32.UserPreferenceCategory.Desktop) DisplaysChanged(sender, e);
     }
 
     private string? _selectedDevice;
@@ -600,7 +608,7 @@ internal sealed class SettingsForm : Form
         var local = new Rectangle(Point.Empty, area.Size);
         var zones = Current!.Zones.Select(z => WindowPlacer.ZoneRect(z.ToFraction(), local, GapPixels)).ToList();
         _overlay ??= new ZoneOverlayForm();
-        _overlay.ShowZones(area, zones, _preview.SelectedZone, _theme, Handle);
+        _overlay.ShowZones(area, zones, _preview.SelectedZone, TargetScale, _theme, Handle);
     }
 
     // ---------------------------------------------------------------- Disposition choisie

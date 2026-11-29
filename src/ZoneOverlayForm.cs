@@ -11,6 +11,7 @@ internal sealed class ZoneOverlayForm : Form
     private Theme _theme = Theme.Current();
     private readonly List<Rectangle> _zones = [];
     private int _selected = -1;
+    private float _scale = 1;
 
     public ZoneOverlayForm()
     {
@@ -56,10 +57,11 @@ internal sealed class ZoneOverlayForm : Form
     /// Affiche <paramref name="zones"/> (pixels physiques, relatifs à <paramref name="work"/>) sur l'écran,
     /// juste sous <paramref name="below"/> dans l'ordre d'empilement.
     /// </summary>
-    public void ShowZones(Rectangle work, IEnumerable<Rectangle> zones, int selected, Theme theme, IntPtr below)
+    public void ShowZones(Rectangle work, IEnumerable<Rectangle> zones, int selected, double scale, Theme theme, IntPtr below)
     {
         _ = Handle;
         _theme = theme;
+        _scale = (float)scale;
         _zones.Clear();
         _zones.AddRange(zones);
         _selected = selected;
@@ -73,7 +75,8 @@ internal sealed class ZoneOverlayForm : Form
     {
         var g = e.Graphics;
         g.Clear(Key);
-        float scale = DeviceDpi / 96f;
+        // WM_DPICHANGED est ignoré (Bounds en pixels physiques), donc DeviceDpi reste celui de l'écran de création.
+        float scale = _scale;
         int border = Math.Max(2, (int)Math.Round(3 * scale));
         using var fill = new SolidBrush(_theme.Accent);
         using var selectedFill = new SolidBrush(ControlPaint.Light(_theme.Accent, 0.4f));
